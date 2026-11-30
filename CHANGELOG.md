@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop and quitting the app now end the whole analysis, including the PIV worker processes, which used to keep running and slow the computer down (#246)
 
 
+# [3.8.5] - 2026-11-26
+
+## CLI
+
+### Fixed
+
+- Analize no longer fails when Remove background is enabled (#123). Correlation peaks of low-valued windows were lost to rounding, and a frame pair with no peak at all stopped the run
+- PIV vectors are no longer placed in the wrong interrogation windows when a window has no correlation peak. Earlier results could be affected even without Remove background
+- PIV results change because of these two fixes. Reprocess a project to update its results
+
+
 # [3.8.4] - 2026-11-18
 
 ## GUI
