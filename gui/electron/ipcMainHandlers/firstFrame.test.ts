@@ -30,7 +30,11 @@ jest.mock('./utils/extractFrames', () => ({
 }));
 jest.mock('./utils/clearResultsPiv', () => ({ clearResultsPiv: jest.fn() }));
 jest.mock('./utils/clearCrossSections', () => ({ clearCrossSections: jest.fn() }));
-jest.mock('fs', () => ({ existsSync: () => false, promises: { rm: jest.fn() } }));
+jest.mock('./utils/processGrpImages', () => ({ GRP_IMAGES_FOLDER: 'grp', processGrpImages: jest.fn() }));
+jest.mock('fs', () => ({
+  existsSync: () => false,
+  promises: { rm: jest.fn(), readFile: jest.fn(() => Promise.resolve('{}')) },
+}));
 
 import { ipcMain } from 'electron';
 import { firstFrame } from './firstFrame';
