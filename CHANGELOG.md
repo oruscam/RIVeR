@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A failed Test PIV or Analize now says why, right above the Analize button, and points to river.log, instead of a generic message at the top of the panel (#123)
 
+### Fixed
+
+- Stop and quitting the app now end the whole analysis, including the PIV worker processes, which used to keep running and slow the computer down (#246)
+
 ## CLI
 
 ### Fixed
