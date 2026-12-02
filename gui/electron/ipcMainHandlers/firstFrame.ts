@@ -47,6 +47,7 @@ function firstFrame(riverCli: RiverCli) {
     await clearResultsPiv(path.join(projectDirectory, 'piv_results.json'), settingsPath);
     if (xsectionsPath && fs.existsSync(xsectionsPath)) await clearCrossSections(xsectionsPath);
     await fs.promises.rm(path.join(projectDirectory, '_stats_cache.json'), { force: true });
+    await fs.promises.rm(path.join(projectDirectory, 'background.jpg'), { force: true });
 
     const files = fileNames.map((file) => filePrefix + path.join(framesPath, file));
 

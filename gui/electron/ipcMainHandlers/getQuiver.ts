@@ -135,6 +135,9 @@ async function createOptions(
   if (mode === 'test') {
     const options = [
       'piv-test',
+      // Keeps background.jpg out of frames/, where it broke Analyze.
+      '--workdir',
+      projectDirectory,
       '--bbox',
       bboxPath,
       '--mask',

@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 
 import river.core.coordinate_transform as ct
+from river.core.image_preprocessing import BACKGROUND_FILENAME
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -90,7 +91,11 @@ def _natural_sort_key(s):
 
 def _collect_frames(frames_dir: str) -> list[str]:
 	# Suffix check, not one glob per case: Windows globs ignore case, so "*.jpg" and "*.JPG" listed every frame twice.
-	frames = [str(f) for f in Path(frames_dir).iterdir() if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg")]
+	frames = [
+		str(f)
+		for f in Path(frames_dir).iterdir()
+		if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg") and f.name != BACKGROUND_FILENAME
+	]
 	frames.sort(key=_natural_sort_key)
 	return frames
 

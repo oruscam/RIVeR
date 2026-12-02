@@ -52,7 +52,7 @@ def run_test(
 
     if filter_sub_background:
         filter_grayscale = True
-        background_path = (workdir or image_1.parent).joinpath("background.jpg")
+        background_path = (workdir or image_1.parent).joinpath(impp.BACKGROUND_FILENAME)
 
         if background_path.exists():
             background = cv2.imread(str(background_path), cv2.IMREAD_GRAYSCALE)
@@ -133,7 +133,7 @@ def run_analyze_all(
     workdir: Optional[Path] = None,
 ) -> dict:
     background = None
-    images = sorted([str(f) for f in images_location.glob("*.jpg")])
+    images = sorted([str(f) for f in images_location.glob("*.jpg") if f.name != impp.BACKGROUND_FILENAME])
     total_frames = len(images)
 
     if total_frames == 0:
@@ -156,7 +156,7 @@ def run_analyze_all(
 
     if filter_sub_background:
         filter_grayscale = True
-        background_path = (workdir or images_location).joinpath("background.jpg")
+        background_path = (workdir or images_location).joinpath(impp.BACKGROUND_FILENAME)
         if background_path.exists():
             background = cv2.imread(str(background_path), cv2.IMREAD_GRAYSCALE)
         else:
