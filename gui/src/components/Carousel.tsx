@@ -28,6 +28,20 @@ interface RowProps {
   style: React.CSSProperties;
 }
 
+function getFileNameWithoutExtension(filePath: string): string {
+  // Strip the dev-mode file prefix ('file:\', '@fs')
+  let filePrefix = import.meta.env.VITE_FILE_PREFIX;
+  filePrefix = filePrefix === undefined ? '' : filePrefix;
+
+  if (filePath.startsWith(filePrefix)) {
+    filePath = filePath.slice(filePrefix.length);
+  }
+
+  const baseName = filePath.split(/[/\\]/).pop() || '';
+
+  return baseName.split('.').slice(0, -1).join('.');
+}
+
 export const Carousel: React.FC<CarouselProps> = ({
   images,
   active,
@@ -148,7 +162,10 @@ export const Carousel: React.FC<CarouselProps> = ({
             {emptyLabels?.[index] ?? ''}
           </div>
         )}
-        {mode !== 'ipcam' && <div className="img-water-mark"> {index + 1}</div>}
+        <div className={`img-water-mark${mode === 'ipcam' ? '-ipcam' : ''}`}>
+          {' '}
+          {mode === 'ipcam' ? getFileNameWithoutExtension(images[index]) : index + 1}
+        </div>
         {showMarkers && (
           <div
             style={{
