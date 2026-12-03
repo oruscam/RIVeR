@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Frame extraction no longer shows an error after the window was closed and reopened on macOS (#247)
 - Stop and quitting the app now end the whole analysis, including the PIV worker processes, which used to keep running and slow the computer down (#246)
 
 ## CLI
