@@ -430,6 +430,22 @@
     z-index: 2;
 }
 
+.img-water-mark-ipcam {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: var(--text-subtitle);
+    font-weight: 600;
+    color: var(--overlay-text-color);
+    width: 100%;
+    text-align: center;
+    white-space: normal;
+    word-wrap: break-word;
+    padding: 0 10px;
+    z-index: 2;
+}
+
 .image-with-data-container {
     position: relative;
     background-color: transparent;

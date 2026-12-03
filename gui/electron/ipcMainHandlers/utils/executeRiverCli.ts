@@ -3,8 +3,11 @@ import { ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
 import { PROJECT_CONFIG } from '../../main';
 import { detectPhaseTransition } from './detectPhaseTransition';
+import { killProcessTree } from './killProcessTree';
 
 let python: ChildProcess | undefined;
+/** Runs ended by Stop or quit. On Windows they exit with a code, not a signal, so we remember them. */
+const stoppedRuns = new WeakSet<ChildProcess>();
 
 // Shown when a native module can't load because the MSVC runtime is missing (Windows)
 const VC_REDIST_MESSAGE =
@@ -30,7 +33,8 @@ async function executeRiverCli(
   console.log('EJECUTANDO COMANDO:', args.join(' '));
 
   const result = await new Promise((resolve, reject) => {
-    const child = spawn(PROJECT_CONFIG.pythonPath, args);
+    // A tracked run leads its own process group (macOS, Linux), so Stop can end its workers too.
+    const child = spawn(PROJECT_CONFIG.pythonPath, args, { detached: tracked && process.platform !== 'win32' });
     if (tracked) python = child;
 
     let stdoutData = '';
@@ -94,8 +98,11 @@ async function executeRiverCli(
       }
 
       if (code !== 0) {
-        let errMsg = code === null ? 'Process was killed' : stderrData || `Process exited with code ${code}`;
-        if (/Could not find\/load shared object file|DLL load failed/.test(stderrData)) errMsg = VC_REDIST_MESSAGE;
+        const killed = code === null || stoppedRuns.has(child);
+        let errMsg = killed ? 'Process was killed' : stderrData || `Process exited with code ${code}`;
+        if (!killed && /Could not find\/load shared object file|DLL load failed/.test(stderrData)) {
+          errMsg = VC_REDIST_MESSAGE;
+        }
         if (python === child) python = undefined;
         resolve({ error: { message: errMsg } });
         appendLog(logFile, args, stdoutData, stderrData);
@@ -120,9 +127,10 @@ async function executeRiverCli(
   return result as { data: any; error: any };
 }
 
-async function killRiverCli() {
+async function killRiverCli(force: boolean = false) {
   if (python) {
-    python.kill();
+    stoppedRuns.add(python);
+    killProcessTree(python, force);
     console.log('Process killed successfully');
     return true;
   }
@@ -137,7 +145,8 @@ ipcMain.handle('kill-river-cli', async () => {
 app.on('before-quit', async () => {
   if (python) {
     console.log('App is quitting. Killing river-cli process');
-    await killRiverCli();
+    // Forced: app.exit() below would cancel a delayed follow-up.
+    await killRiverCli(true);
   }
   app.exit(); // Ensure the app exits after handling the process
 });
