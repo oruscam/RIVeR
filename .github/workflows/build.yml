@@ -198,6 +198,26 @@ jobs:
           # exist in river/core/stiv_model/ at install time.
           .\python\python.exe -m pip install ..\.. --break-system-packages
 
+      - name: 6b. Strip build-only files from site-packages
+        shell: powershell
+        run: |
+          # Fewer files = faster install (NSIS copy + Defender scan per file).
+          # Removes only what is never loaded at runtime: torch C++ headers,
+          # test suites and .lib import libraries. Keep '*/testing' dirs:
+          # torch imports torch.testing at startup.
+          $sp = "gui\river-cli\python\Lib\site-packages"
+          if (-not (Test-Path $sp)) { Write-Host "::error::$sp not found"; exit 1 }
+
+          $before = (Get-ChildItem $sp -Recurse -File).Count
+          Remove-Item -Recurse -Force "$sp\torch\include" -ErrorAction SilentlyContinue
+          Get-ChildItem $sp -Recurse -Directory -Filter tests | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem $sp -Recurse -File -Filter *.lib | Remove-Item -Force
+          $after = (Get-ChildItem $sp -Recurse -File).Count
+          Write-Host "site-packages files: $before -> $after"
+
+          # Smoke test: fail the build if the cleanup broke an import.
+          gui\river-cli\python\python.exe -c "import torch, numpy, scipy, cv2, numba, matplotlib, river.cli"
+
       - name: 7. Install GUI dependencies (Yarn)
         run: |
           npm install -g yarn
