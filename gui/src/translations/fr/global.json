@@ -218,6 +218,7 @@
     "preProcessingFilter": "Filtrage pré-traitement",
     "grayscale": "Niveaux de Gris",
     "removeBackground": "Soustraction d'Arrière-plan",
+    "maskAuto": "Ignorer l'Arrière-plan Statique",
     "clahe": "CLAHE",
     "clipLimit": "Seuil d'Écrêtage",
     "processingSettings": "Filtrage post-traitement",
@@ -330,6 +331,7 @@
     "timeLeft": "{{time}} restant"
   },
   "Results": {
+    "smallDisplacement": "L'eau ne se déplace en moyenne que de {{px}} px entre les images. En dessous de {{min}} px, LSPIV peut donner des vitesses plates et surestimées. Essayez un pas d'images plus grand ou désactivez « Ignorer l'Arrière-plan Statique » dans Traitement.",
     "title": "Résultats",
     "measured": "Mesuré",
     "interpolated": "Interpolé",

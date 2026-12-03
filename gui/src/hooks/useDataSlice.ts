@@ -59,6 +59,7 @@ export const useDataSlice = () => {
     images?: string[];
     iwave?: boolean;
     iwaveManual?: IwaveManual | null;
+    maskAuto?: boolean;
     medianTestEpsilon?: number;
     medianTestFiltering?: boolean;
     medianTestThreshold?: number;
