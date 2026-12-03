@@ -625,6 +625,7 @@ def run_stiv_analysis(
 	section_keys = [k for k in xsections if k != "summary"]
 	current_key = section_keys[id_section]
 	cs = xsections[current_key]
+	transformation_matrix = ct.get_section_matrix(cs, transformation_matrix)
 
 	masked_ids = (
 		get_masked_station_ids(cs, transformation_matrix, mask, height_roi_m)

@@ -39,7 +39,7 @@ export const ImageWithData = ({ showMedian }: { showMedian?: boolean }) => {
 
   const prevRef = useRef<PrevRefType>({ activeImage: images.active, data: [], min: 0, max: 0 });
 
-  const { transformationMatrix } = useSectionSlice();
+  const { activeMatrix } = useSectionSlice();
 
   const realWidth = vertical ? widthReduced : width;
   const realHeight = vertical ? heightReduced : height;
@@ -61,7 +61,7 @@ export const ImageWithData = ({ showMedian }: { showMedian?: boolean }) => {
       images.active,
       parameters.step,
       videoData.fps,
-      transformationMatrix
+      activeMatrix
     );
     prevRef.current = { activeImage: images.active, data, min, max };
 
@@ -83,7 +83,15 @@ export const ImageWithData = ({ showMedian }: { showMedian?: boolean }) => {
     }
 
     return { data, min, max };
-  }, [quiver, images.active, showMedian, colorbarLimits.default, colorbarLimits.min, colorbarLimits.max]);
+  }, [
+    quiver,
+    images.active,
+    showMedian,
+    colorbarLimits.default,
+    colorbarLimits.min,
+    colorbarLimits.max,
+    activeMatrix,
+  ]);
 
   if (!width || !height || !factor) return null;
 

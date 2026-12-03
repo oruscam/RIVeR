@@ -154,6 +154,7 @@
   },
   "CrossSections": {
     "title": "횡단면",
+    "levelGapWarning": "이 단면의 수위가 다른 단면과 {{gap}} 이상 차이가 납니다. 수위가 올바른지 확인하세요.",
     "drawLine": "방향 그리기",
     "width": "폭",
     "importBath": "수심 데이터 가져오기",

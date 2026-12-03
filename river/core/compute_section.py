@@ -1380,6 +1380,7 @@ def update_current_x_section(
     # Get the name of the current cross-section based on the provided ID
     list_x_sections = list(x_sections.keys())
     current_x_section = list_x_sections[id_section]
+    transformation_matrix = ct.get_section_matrix(x_sections[current_x_section], transformation_matrix)
 
     # Remove the identified keys from the dictionary
     keys_to_remove = [

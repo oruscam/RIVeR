@@ -38,7 +38,7 @@ export const ImageProcessing = ({
   const { screenSizes, showInterrogationWindow, overlayVisibility, onSetOverlayVisible } = useUiSlice();
   const { video } = useProjectSlice();
   const { processing, images, quiver, fullQuiver, colorbarLimits } = useDataSlice();
-  const { transformationMatrix, sections, activeSection } = useSectionSlice();
+  const { activeMatrix, sections, activeSection } = useSectionSlice();
   const {
     imageWidth: width,
     imageHeight: height,
@@ -77,7 +77,7 @@ export const ImageProcessing = ({
       images.active,
       parameters.step,
       videoData.fps,
-      transformationMatrix
+      activeMatrix
     );
     // If the user has set custom colorbar limits, apply them
     if (colorbarLimits.default === false) {
@@ -107,7 +107,7 @@ export const ImageProcessing = ({
     colorbarLimits.max,
     parameters.step,
     videoData.fps,
-    transformationMatrix,
+    activeMatrix,
   ]);
 
   const { isDragging, scale, position } = useImageZoomPan({

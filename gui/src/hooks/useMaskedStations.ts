@@ -18,7 +18,7 @@ import { STIV_DEFAULT_HEIGHT_ROI_M } from '../constants/constants';
  * Pass the iWave window (m) or null to skip the iWave preview.
  */
 export const useMaskedStations = (iwaveWindowM: number | null) => {
-  const { sections, activeSection, transformationMatrix } = useSectionSlice();
+  const { sections, activeSection, activeMatrix } = useSectionSlice();
   const { processing } = useDataSlice();
   const [raster, setRaster] = useState<MaskRaster | null>(null);
 
@@ -41,15 +41,13 @@ export const useMaskedStations = (iwaveWindowM: number | null) => {
       numStations: section?.numStations,
       data: section?.data,
       heightRoiM: heightRoi > 0 ? heightRoi : STIV_DEFAULT_HEIGHT_ROI_M,
-      matrix: transformationMatrix,
+      matrix: activeMatrix,
     });
     const stiv = lines.map((l) => isSegmentMasked(raster, l.a, l.b));
     const iwave =
       iwaveWindowM === null
         ? lines.map(() => false)
-        : searchLineCenters(lines, transformationMatrix).map((c) =>
-            isWindowMasked(raster, c, iwaveWindowM, transformationMatrix)
-          );
+        : searchLineCenters(lines, activeMatrix).map((c) => isWindowMasked(raster, c, iwaveWindowM, activeMatrix));
     return { stiv, iwave };
-  }, [section?.sectionPoints, section?.numStations, section?.data, heightRoi, transformationMatrix, raster, iwaveWindowM]);
+  }, [section?.sectionPoints, section?.numStations, section?.data, heightRoi, activeMatrix, raster, iwaveWindowM]);
 };

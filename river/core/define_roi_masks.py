@@ -216,12 +216,13 @@ def create_mask_and_bbox(
 		east_right = section_data["east_r"]
 		north_right = section_data["north_r"]
 
+		section_matrix = np.asarray(ct.get_section_matrix(section_data, transformation_matrix))
 		rw_box = create_rw_box(east_left, north_left, east_right, north_right, height_roi)
-		pixel_box = rw_box_to_pixel(rw_box, transformation_matrix)
+		pixel_box = rw_box_to_pixel(rw_box, section_matrix)
 		pixel_boxes.append(pixel_box)
 
 		mask = create_mask(image, pixel_box)
-		island_mask = create_island_exclusion_mask(image, section_data, height_roi, transformation_matrix)
+		island_mask = create_island_exclusion_mask(image, section_data, height_roi, section_matrix)
 		mask = cv2.bitwise_and(mask, island_mask)
 		combined_mask = cv2.bitwise_or(combined_mask, mask)
 
@@ -283,7 +284,7 @@ def objective_function(height_roi: float, xsections: dict, transformation_matrix
 			north_right = section_data["north_r"]
 
 			rw_box = create_rw_box(east_left, north_left, east_right, north_right, height_roi)
-			pixel_box = rw_box_to_pixel(rw_box, transformation_matrix)
+			pixel_box = rw_box_to_pixel(rw_box, np.asarray(ct.get_section_matrix(section_data, transformation_matrix)))
 
 			lengths = calculate_side_lengths(pixel_box)
 			min_side_length = min(min_side_length, min(lengths))

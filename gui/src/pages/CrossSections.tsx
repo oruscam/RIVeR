@@ -15,6 +15,8 @@ import { FormHeader } from '../components/Forms/Components';
 import { ImageCrossSections } from '../components/CrossSections/ImageCrossSections';
 import { AdvancedToggle } from '../components/AdvancedToggle';
 import { UNIT_CONVERSIONS } from '../constants/constants';
+
+const LEVEL_GAP_WARNING_M = 1;
 export const CrossSections = () => {
   const { activeSection, sections, isDraggingPoint, onGetBathimetry } = useSectionSlice();
   const [dragOver, setDragOver] = useState<boolean>(false);
@@ -26,6 +28,30 @@ export const CrossSections = () => {
   const { alerts, onAction } = useProjectIssues('sections');
   const { processing, images } = useDataSlice();
   const [activeFrame, setActiveFrame] = useState<number>(0);
+
+  // IPcam, non-blocking: the active section's level is far from another section's.
+  const activeLevel = sections[activeSection]?.bathimetry.level;
+  const hasLevelGap =
+    type === 'ipcam' &&
+    sections[activeSection]?.bathimetry.path !== undefined &&
+    activeLevel !== undefined &&
+    sections.some(
+      ({ bathimetry }) =>
+        bathimetry.path !== undefined &&
+        bathimetry.level !== undefined &&
+        Math.abs(bathimetry.level - activeLevel) > LEVEL_GAP_WARNING_M
+    );
+  const levelGapAlerts = hasLevelGap
+    ? [
+        {
+          id: 'section-level-gap',
+          level: 'warning' as const,
+          text: t('CrossSections.levelGapWarning', {
+            gap: projectDetails.unitSistem === 'imperial' ? '3.28 ft' : '1 m',
+          }),
+        },
+      ]
+    : [];
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -93,7 +119,7 @@ export const CrossSections = () => {
           setDeletedSections={setDeletedSections}
           canEdit={true}
         />
-        <StepAlertList extra={alerts} onAction={onAction} />
+        <StepAlertList extra={[...alerts, ...levelGapAlerts]} onAction={onAction} />
         <CrossSectionsComponent deletedSections={deletedSections} setDeletedSections={setDeletedSections} />
 
         <div className="footer">

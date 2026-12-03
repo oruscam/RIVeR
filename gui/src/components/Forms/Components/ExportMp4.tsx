@@ -8,7 +8,7 @@ export const ExportMp4 = () => {
   const { t } = useTranslation();
   const { onExportGif, colorbarLimits, quiver, images } = useDataSlice();
   const { video, projectDetails } = useProjectSlice();
-  const { transformationMatrix } = useSectionSlice();
+  const { activeMatrix } = useSectionSlice();
   const { width, height, fps } = video.data;
   const { factor, step } = video.parameters;
 
@@ -25,11 +25,11 @@ export const ExportMp4 = () => {
       setMaxValue(colorbarLimits.max);
     } else if (quiver) {
       const showMedian = quiver.test === false;
-      const { min, max } = getQuiverValues(quiver, showMedian, images.active, step, fps, transformationMatrix);
+      const { min, max } = getQuiverValues(quiver, showMedian, images.active, step, fps, activeMatrix);
       setMinValue(min);
       setMaxValue(max);
     }
-  }, [colorbarLimits, quiver, images.active, step, fps, transformationMatrix]);
+  }, [colorbarLimits, quiver, images.active, step, fps, activeMatrix]);
 
   useEffect(() => {
     const h = (e: MouseEvent) => {
@@ -62,6 +62,7 @@ export const ExportMp4 = () => {
         max: maxValue,
       },
       unitSistem: projectDetails.unitSistem,
+      transformationMatrix: activeMatrix,
     })
       .then(() => {
         setIsCreatingGif(false);

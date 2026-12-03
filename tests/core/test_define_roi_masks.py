@@ -85,3 +85,16 @@ def test_create_mask_and_bbox_excludes_island(tmp_path):
     assert combined_mask[10, 3] == 1
     assert combined_mask[10, 7] == 0
     assert combined_mask[10, 12] == 1
+
+
+def test_create_mask_and_bbox_uses_each_section_matrix(tmp_path):
+    image = np.zeros(IMAGE_SHAPE, dtype=np.uint8)
+    section = {"east_l": 0, "north_l": 5, "east_r": 8, "north_r": 5}
+    # Own matrix (IPcam, other water level): shifts the section 10 px down in the image.
+    shifted = [[1.0, 0.0, 0.0], [0.0, 1.0, -10.0], [0.0, 0.0, 1.0]]
+    xsections = {"CS_1": {**section, "transformation_matrix": shifted}}
+
+    combined_mask, _ = create_mask_and_bbox(image, xsections, IDENTITY_TRANSFORMATION_MATRIX, HEIGHT_ROI)
+
+    assert combined_mask[15, 4] == 1  # where the section's own matrix puts it
+    assert combined_mask[5, 4] == 0  # where the project matrix would have put it

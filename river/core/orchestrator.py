@@ -17,6 +17,7 @@ import numpy as np
 from tqdm import tqdm
 
 from river.core.compute_section import PIV_HASH_KEY, update_current_x_section
+from river.core.coordinate_transform import get_section_matrix
 from river.core.iwave_params import IwaveOptions
 from river.core.iwave_pipeline import (
 	IWAVE_COLUMNS,
@@ -176,8 +177,10 @@ def run_full_analysis(
 			)
 			_log("iWave: warping frames onto ortho grid")
 			spectra_root = frames_dir.parent / "iwave_spectra"
+			# Warped with each section's matrix; rebuilt only when it changes (IPcam, other water level).
+			stack_matrix = get_section_matrix(xsections[section_keys[0]], transformation_matrix) if section_keys else transformation_matrix
 			stack, grid = build_ortho_stack(
-				str(frames_dir), transformation_matrix, xsections, bbox=None,
+				str(frames_dir), stack_matrix, xsections, bbox=None,
 				save_dir=str(frames_dir.parent / "rectified"), resolution=scene.resolution,
 			)
 			total_iwave_stations = sum(len(xsections[k]["id"]) for k in section_keys)
@@ -185,6 +188,12 @@ def run_full_analysis(
 				def iwave_progress(current, total):
 					pbar.update(1)
 				for i, _key in enumerate(section_keys):
+					section_matrix = get_section_matrix(xsections[_key], transformation_matrix)
+					if section_matrix != stack_matrix:
+						stack_matrix = section_matrix
+						stack, grid = build_ortho_stack(
+							str(frames_dir), stack_matrix, xsections, bbox=None, resolution=scene.resolution,
+						)
 					xsections = run_iwave_analysis(
 						xsections=xsections,
 						transformation_matrix=transformation_matrix,

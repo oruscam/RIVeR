@@ -154,6 +154,7 @@
   },
   "CrossSections": {
     "title": "横断面",
+    "levelGapWarning": "この断面の水位は、別の断面と {{gap}} 以上異なります。水位が正しいか確認してください。",
     "drawLine": "方向を描く",
     "width": "幅",
     "importBath": "測深データを読み込む",

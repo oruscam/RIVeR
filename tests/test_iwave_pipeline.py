@@ -46,6 +46,19 @@ def test_compute_extent_covers_sections_and_bbox():
 	assert ext.north_max == pytest.approx(5.0)
 
 
+
+def test_compute_extent_maps_bbox_with_each_section_matrix():
+	# CS2 carries its own matrix (IPcam, other water level): twice the scale.
+	h_double = [[0.2, 0.0, 0.0], [0.0, -0.2, 0.0], [0.0, 0.0, 1.0]]
+	xsections = {
+		"CS1": {"east": [1.0, 4.0], "north": [2.0, 3.0]},
+		"CS2": {"east": [1.0, 4.0], "north": [2.0, 3.0], "transformation_matrix": h_double},
+	}
+	ext = compute_extent(xsections, H_SIMPLE, bbox=[0, 0, 100, 100], margin=0.0)
+	# Union of the bbox mapped with H_SIMPLE (east [0,10]) and h_double (east [0,20]).
+	assert ext.east_max == pytest.approx(20.0)
+	assert ext.north_min == pytest.approx(-20.0)
+
 def test_pick_resolution_caps_grid():
 	ext = Extent(0.0, 700.0, 0.0, 70.0)
 	res = pick_resolution(ext, max_grid=700)

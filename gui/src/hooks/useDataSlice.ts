@@ -38,7 +38,7 @@ export const useDataSlice = () => {
   const dispatch = useDispatch();
   const { processing, images, quiver, fullQuiver, isBackendWorking, isDataLoaded, hasChanged, colorbarLimits } =
     useSelector((state: RootState) => state.data);
-  const { sections, activeSection, transformationMatrix } = useSelector((state: RootState) => state.section);
+  const { sections, activeSection } = useSelector((state: RootState) => state.section);
   const { video, issues } = useSelector((state: RootState) => state.project);
 
   const { t } = useTranslation();
@@ -464,9 +464,19 @@ export const useDataSlice = () => {
     step: number;
     colorbarLimits: { min: number; max: number };
     unitSistem: string;
+    // Active section's matrix: the full-image quiver uses its water level.
+    transformationMatrix: number[][];
   }
 
-  const onExportGif = async ({ image, factor, fps, step, colorbarLimits, unitSistem }: ExportGifParams) => {
+  const onExportGif = async ({
+    image,
+    factor,
+    fps,
+    step,
+    colorbarLimits,
+    unitSistem,
+    transformationMatrix,
+  }: ExportGifParams) => {
     // dispatch(setBackendWorking(true));
     const ipcRenderer = window.ipcRenderer;
 

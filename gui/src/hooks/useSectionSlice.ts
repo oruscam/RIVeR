@@ -3,6 +3,7 @@
  * @description This file contains the custom hook to interact with the section slice.
  */
 
+import { useMemo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../store/store';
 import {
@@ -42,6 +43,7 @@ import { CanvasPoint, FormPoint, onGetBathimetryTypes, Point } from '../types';
 import { Section, SectionData, Technique } from '../store/section/types';
 import { ResourceNotFoundError } from '../errors/errors';
 import { canSwapBanks, swapEnds } from '../helpers/swapSectionBanks';
+import { getSectionMatrix } from '../helpers/getSectionMatrix';
 import { useTranslation } from 'react-i18next';
 import {
   transformPixelToRealWorld,
@@ -73,6 +75,19 @@ export const useSectionSlice = () => {
   // selected unit to convert their input back to SI before dispatching.
   const unitSistem = useSelector((state: RootState) => state.project.projectDetails.unitSistem);
   const toSI = (value: number) => (unitSistem === 'imperial' ? value * UNIT_CONVERSIONS.FT_TO_M : value);
+  // IPcam: each section uses the camera homography at its own water level.
+  const projectType = useSelector((state: RootState) => state.project.type);
+  const cameraSolution = useSelector((state: RootState) => state.ipcam.cameraSolution);
+  const sectionCameraMatrix = projectType === 'ipcam' ? cameraSolution?.cameraMatrix : undefined;
+  const getMatrixOf = (index: number) =>
+    getSectionMatrix(sections[index].bathimetry, sectionCameraMatrix, transformationMatrix);
+  const activePath = sections[activeSection]?.bathimetry.path;
+  const activeLevel = sections[activeSection]?.bathimetry.level;
+  // Memoized: a fresh array each render would re-run every effect that depends on it.
+  const activeMatrix = useMemo(
+    () => getSectionMatrix({ path: activePath, level: activeLevel }, sectionCameraMatrix, transformationMatrix),
+    [activePath, activeLevel, sectionCameraMatrix, transformationMatrix]
+  );
   const { t } = useTranslation();
   const dispatch = useDispatch();
 
@@ -174,19 +189,19 @@ export const useSectionSlice = () => {
 
       dispatch(setSectionWorking(true));
       if (newPoints && flag1 && flag2) {
-        const par1 = transformPixelToRealWorld(newPoints[0].x, newPoints[0].y, transformationMatrix);
-        const par2 = transformPixelToRealWorld(newPoints[1].x, newPoints[1].y, transformationMatrix);
+        const par1 = transformPixelToRealWorld(newPoints[0].x, newPoints[0].y, activeMatrix);
+        const par2 = transformPixelToRealWorld(newPoints[1].x, newPoints[1].y, activeMatrix);
         rwCalculated = [
           { x: par1[0], y: par1[1] },
           { x: par2[0], y: par2[1] },
         ];
         dispatch(setRealWorldPoints(rwCalculated));
       } else if (newPoints && flag1) {
-        const par1 = transformPixelToRealWorld(newPoints[0].x, newPoints[0].y, transformationMatrix);
+        const par1 = transformPixelToRealWorld(newPoints[0].x, newPoints[0].y, activeMatrix);
         rwCalculated = [{ x: par1[0], y: par1[1] }, rwPoints[1]];
         dispatch(setRealWorldPoints(rwCalculated));
       } else if (newPoints && flag2) {
-        const par2 = transformPixelToRealWorld(newPoints[1].x, newPoints[1].y, transformationMatrix);
+        const par2 = transformPixelToRealWorld(newPoints[1].x, newPoints[1].y, activeMatrix);
         rwCalculated = [rwPoints[0], { x: par2[0], y: par2[1] }];
         dispatch(setRealWorldPoints(rwCalculated));
       }
@@ -198,7 +213,7 @@ export const useSectionSlice = () => {
       if (bathimetry.width) {
         onUpdateSectionPoints(
           rwCalculated as Point[],
-          transformationMatrix,
+          activeMatrix,
           rwLength,
           bathimetry.width,
           bathimetry.leftBank
@@ -272,10 +287,10 @@ export const useSectionSlice = () => {
 
       dispatch(setSectionWorking(true));
       if (flag1) {
-        const pix_coordinates = transformRealWorldToPixel(newPoints[0].x, newPoints[0].y, transformationMatrix);
+        const pix_coordinates = transformRealWorldToPixel(newPoints[0].x, newPoints[0].y, activeMatrix);
         pixelCalulated = [{ x: pix_coordinates[0], y: pix_coordinates[1] }, dirPoints[1]];
       } else if (flag2) {
-        const pix_coordinates = transformRealWorldToPixel(newPoints[1].x, newPoints[1].y, transformationMatrix);
+        const pix_coordinates = transformRealWorldToPixel(newPoints[1].x, newPoints[1].y, activeMatrix);
         pixelCalulated = [dirPoints[0], { x: pix_coordinates[0], y: pix_coordinates[1] }];
       }
       const { size, rwLength } = computePixelSize(pixelCalulated, newPoints);
@@ -284,13 +299,7 @@ export const useSectionSlice = () => {
       dispatch(setDirPoints(pixelCalulated));
 
       if (bathimetry.width) {
-        onUpdateSectionPoints(
-          newPoints as Point[],
-          transformationMatrix,
-          rwLength,
-          bathimetry.width,
-          bathimetry.leftBank
-        );
+        onUpdateSectionPoints(newPoints as Point[], activeMatrix, rwLength, bathimetry.width, bathimetry.leftBank);
       }
       dispatch(setSectionWorking(false));
     } else {
@@ -325,13 +334,7 @@ export const useSectionSlice = () => {
     dispatch(setRealWorldPoints(swappedRw));
 
     if (bathimetry.width) {
-      onUpdateSectionPoints(
-        swappedRw,
-        transformationMatrix,
-        pixelSize.rwLength,
-        bathimetry.width,
-        bathimetry.leftBank
-      );
+      onUpdateSectionPoints(swappedRw, activeMatrix, pixelSize.rwLength, bathimetry.width, bathimetry.leftBank);
     }
   };
 
@@ -378,8 +381,8 @@ export const useSectionSlice = () => {
 
     sections.map(async (section, index) => {
       const { sectionPoints } = section;
-      const par1 = transformPixelToRealWorld(sectionPoints[0].x, sectionPoints[0].y, transformationMatrix);
-      const par2 = transformPixelToRealWorld(sectionPoints[1].x, sectionPoints[1].y, transformationMatrix);
+      const par1 = transformPixelToRealWorld(sectionPoints[0].x, sectionPoints[0].y, getMatrixOf(index));
+      const par2 = transformPixelToRealWorld(sectionPoints[1].x, sectionPoints[1].y, getMatrixOf(index));
 
       const rwPoints = [
         { x: par1[0], y: par1[1] },
@@ -392,6 +395,12 @@ export const useSectionSlice = () => {
 
     dispatch(updateSectionsCounter(sections.length));
     const data = adapterCrossSections(updatedSection);
+    // IPcam: the backend computes each section with its own matrix.
+    if (sectionCameraMatrix) {
+      sections.forEach((section, index) => {
+        if (data[section.name]) data[section.name].transformation_matrix = getMatrixOf(index);
+      });
+    }
     const { masks } = processing;
 
     /**
@@ -474,50 +483,48 @@ export const useSectionSlice = () => {
     }
 
     if (value.level !== undefined) {
-      // If the camera matrix is defined, we neeed to update the transformation matrix. And All the cross sections have to be updated. Because in this module has the same level.
+      // IPcam: the new level changes only this section's matrix. Section 1 still drives the project matrix file.
       dispatch(setHasChanged({ value: true }));
       if (cameraMatrix) {
         const matrix = getTransformationFromCameraMatrix(cameraMatrix, value.level);
-        dispatch(
-          setTransformationMatrix({
-            transformationMatrix: matrix as [number[], number[], number[]],
-          })
-        );
-        dispatch(setHasChanged({ value: true }));
-        await window.ipcRenderer.invoke('save-transformation-matrix', {
-          transformationMatrix: matrix,
-        });
-
-        for (let i = 0; i < sections.length; i++) {
-          const { bathimetry, pixelSize, dirPoints } = sections[i];
-          const wetSegments = bathimetry.line ? findWetSegments(bathimetry.line, value.level) : [];
-          const x1Intersection = wetSegments[0]?.x1 ?? 0;
-          const x2Intersection = wetSegments[wetSegments.length - 1]?.x2 ?? 0;
-          const bathWidth = x2Intersection - x1Intersection;
-
-          const par1 = transformPixelToRealWorld(dirPoints[0].x, dirPoints[0].y, matrix);
-          const par2 = transformPixelToRealWorld(dirPoints[1].x, dirPoints[1].y, matrix);
-          const rwCalculated = [
-            { x: par1[0], y: par1[1] },
-            { x: par2[0], y: par2[1] },
-          ];
-          dispatch(setRealWorldPoints(rwCalculated));
-
-          onUpdateSectionPoints(rwCalculated, matrix, pixelSize.rwLength, bathWidth, bathimetry.leftBank, i);
+        if (activeSection === 0) {
           dispatch(
-            setBathimetry({
-              bathimetry: {
-                ...bathimetry,
-                level: value.level,
-                width: bathWidth,
-                x1Intersection,
-                x2Intersection,
-                wetSegments,
-              },
-              index: i,
+            setTransformationMatrix({
+              transformationMatrix: matrix as [number[], number[], number[]],
             })
           );
+          await window.ipcRenderer.invoke('save-transformation-matrix', {
+            transformationMatrix: matrix,
+          });
         }
+
+        const { bathimetry, pixelSize, dirPoints } = section;
+        const wetSegments = bathimetry.line ? findWetSegments(bathimetry.line, value.level) : [];
+        const x1Intersection = wetSegments[0]?.x1 ?? 0;
+        const x2Intersection = wetSegments[wetSegments.length - 1]?.x2 ?? 0;
+        const bathWidth = x2Intersection - x1Intersection;
+
+        const par1 = transformPixelToRealWorld(dirPoints[0].x, dirPoints[0].y, matrix);
+        const par2 = transformPixelToRealWorld(dirPoints[1].x, dirPoints[1].y, matrix);
+        const rwCalculated = [
+          { x: par1[0], y: par1[1] },
+          { x: par2[0], y: par2[1] },
+        ];
+        dispatch(setRealWorldPoints(rwCalculated));
+
+        onUpdateSectionPoints(rwCalculated, matrix, pixelSize.rwLength, bathWidth, bathimetry.leftBank);
+        dispatch(
+          setBathimetry({
+            bathimetry: {
+              ...bathimetry,
+              level: value.level,
+              width: bathWidth,
+              x1Intersection,
+              x2Intersection,
+              wetSegments,
+            },
+          })
+        );
         return;
       }
       const wetSegments = section.bathimetry.line ? findWetSegments(section.bathimetry.line, value.level) : [];
@@ -562,7 +569,7 @@ export const useSectionSlice = () => {
 
       onUpdateSectionPoints(
         updatedSection.rwPoints,
-        transformationMatrix,
+        activeMatrix,
         updatedSection.pixelSize.rwLength,
         updatedSection.bathimetry.width,
         value.leftBank
@@ -763,12 +770,8 @@ export const useSectionSlice = () => {
       }
 
       if (path !== '' && path !== sections[activeSection].bathimetry.path) {
-        const { data, error } =
-          cameraMatrix && sections[0].bathimetry.level !== undefined
-            ? {
-                ...getBathimetryValues(line, activeSection === 0 ? undefined : sections[0].bathimetry.level),
-              }
-            : getBathimetryValues(line);
+        // Each section takes its default level from its own bathymetry.
+        const { data, error } = getBathimetryValues(line);
 
         if (error) {
           return error;
@@ -777,16 +780,18 @@ export const useSectionSlice = () => {
         const { pixelSize, rwPoints, dirPoints } = sections[activeSection];
         let rwCalculated = undefined;
         let matrix = undefined;
-        if (cameraMatrix && activeSection === 0) {
+        if (cameraMatrix) {
           matrix = getTransformationFromCameraMatrix(cameraMatrix, data.level);
-          dispatch(
-            setTransformationMatrix({
-              transformationMatrix: matrix as [number[], number[], number[]],
-            })
-          );
-          ipcRenderer.invoke('save-transformation-matrix', {
-            transformationMatrix: matrix,
-          });
+          if (activeSection === 0) {
+            dispatch(
+              setTransformationMatrix({
+                transformationMatrix: matrix as [number[], number[], number[]],
+              })
+            );
+            ipcRenderer.invoke('save-transformation-matrix', {
+              transformationMatrix: matrix,
+            });
+          }
           const par1 = transformPixelToRealWorld(dirPoints[0].x, dirPoints[0].y, matrix);
           const par2 = transformPixelToRealWorld(dirPoints[1].x, dirPoints[1].y, matrix);
           rwCalculated = [
@@ -889,6 +894,8 @@ export const useSectionSlice = () => {
     pixelSolution,
     summary,
     transformationMatrix,
+    activeMatrix,
+    getMatrixOf,
 
     onAddSection,
     onChangeDataValues,

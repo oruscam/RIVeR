@@ -154,6 +154,7 @@
   },
   "CrossSections": {
     "title": "Querprofile",
+    "levelGapWarning": "Der Wasserstand dieses Querschnitts weicht um mehr als {{gap}} von dem eines anderen Querschnitts ab. Prüfen Sie, ob die Wasserstände korrekt sind.",
     "drawLine": "Richtung zeichnen",
     "width": "Breite",
     "importBath": "Bathymetrie importieren",

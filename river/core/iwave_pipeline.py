@@ -16,6 +16,7 @@ import json
 import cv2
 import numpy as np
 
+import river.core.coordinate_transform as ct
 from river.core.stiv_pipeline import _collect_frames
 from river.core.iwave_params import (
     DEPTH_FALLBACK,
@@ -115,9 +116,12 @@ def compute_extent(
             all_north.extend(float(n) for n in section["north"])
     if bbox is not None:
         x0, y0, x1, y1 = bbox
-        be, bn = _project_h(np.asarray(transformation_matrix), [x0, x1, x0, x1], [y0, y0, y1, y1])
-        all_east.extend(np.asarray(be).tolist())
-        all_north.extend(np.asarray(bn).tolist())
+        # The bbox mapped with each section's matrix (IPcam: one per water level).
+        matrices = [ct.get_section_matrix(s, transformation_matrix) for s in xsections.values() if isinstance(s, dict)]
+        for matrix in matrices or [transformation_matrix]:
+            be, bn = _project_h(np.asarray(matrix), [x0, x1, x0, x1], [y0, y0, y1, y1])
+            all_east.extend(np.asarray(be).tolist())
+            all_north.extend(np.asarray(bn).tolist())
     if not all_east:
         raise ValueError("compute_extent: no station coordinates found in xsections")
     return Extent(
@@ -722,6 +726,8 @@ def run_iwave_analysis(
     section_keys = [k for k in xsections if k != "summary"]
     current_key = section_keys[id_section]
     cs = xsections[current_key]
+    # A prebuilt stack must have been warped with this same section matrix.
+    transformation_matrix = ct.get_section_matrix(cs, transformation_matrix)
 
     if stack is None:
         stack, grid = build_ortho_stack(

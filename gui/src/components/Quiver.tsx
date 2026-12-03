@@ -20,7 +20,7 @@ interface QuiverProps {
 export const Quiver = ({ factor, data, showMedian, layers }: QuiverProps) => {
   const { images, quiver } = useDataSlice();
   const { projectDetails } = useProjectSlice();
-  const { sections, activeSection, transformationMatrix } = useSectionSlice();
+  const { sections, activeSection, activeMatrix } = useSectionSlice();
   const { t } = useTranslation();
 
   const { quiverLayerRef } = layers;
@@ -29,8 +29,8 @@ export const Quiver = ({ factor, data, showMedian, layers }: QuiverProps) => {
   // component the discharge uses and the crosswise one.
   const sectionPoints = sections[activeSection]?.dirPoints;
   const sectionTangent = useMemo(
-    () => getSectionTangent(sectionPoints, transformationMatrix),
-    [sectionPoints, transformationMatrix]
+    () => getSectionTangent(sectionPoints, activeMatrix),
+    [sectionPoints, activeMatrix]
   );
   const isImperial = projectDetails.unitSistem === 'imperial';
 

@@ -154,6 +154,7 @@
   },
   "CrossSections": {
     "title": "Cross Sections",
+    "levelGapWarning": "This section's water level differs by more than {{gap}} from another section. Check that the levels are correct.",
     "drawLine": "Draw Direction",
     "width": "Width",
     "importBath": "Import bath",

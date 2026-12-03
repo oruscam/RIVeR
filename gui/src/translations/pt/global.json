@@ -154,6 +154,7 @@
   },
   "CrossSections": {
     "title": "Seções Transversais",
+    "levelGapWarning": "O nível da água desta seção difere em mais de {{gap}} do de outra seção. Verifique se os níveis estão corretos.",
     "drawLine": "Desenhar Direção",
     "width": "Largura",
     "importBath": "Importar batimetria",

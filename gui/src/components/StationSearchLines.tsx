@@ -30,7 +30,7 @@ interface StationSearchLinesProps {
 const LABEL_OFFSET_PX = 12;
 
 export const StationSearchLines = ({ factor, layers }: StationSearchLinesProps) => {
-  const { sections, activeSection, transformationMatrix } = useSectionSlice();
+  const { sections, activeSection, activeMatrix } = useSectionSlice();
   const { processing, colorbarLimits } = useDataSlice();
   const { hoveredStation, onSetHoveredStation } = useUiSlice();
   const { stationLayerRef } = layers;
@@ -57,7 +57,7 @@ export const StationSearchLines = ({ factor, layers }: StationSearchLinesProps) 
 
     if (!numStations || numStations < 2) return;
     if (!sectionPoints || sectionPoints.length < 2) return;
-    if (transformationMatrix.length !== 3) return;
+    if (activeMatrix.length !== 3) return;
 
     // ROI Height is 0 until the recommendation step runs; the backend omits the flag
     // in that case and the CLI applies its own default, so mirror that here.
@@ -66,7 +66,7 @@ export const StationSearchLines = ({ factor, layers }: StationSearchLinesProps) 
       numStations,
       data,
       heightRoiM: heightRoi > 0 ? heightRoi : STIV_DEFAULT_HEIGHT_ROI_M,
-      matrix: transformationMatrix,
+      matrix: activeMatrix,
     });
     // Once a matching-count analysis has run, the backend's authoritative per-station
     // real-world coordinates take precedence over the interpolated preview.
@@ -228,7 +228,7 @@ export const StationSearchLines = ({ factor, layers }: StationSearchLinesProps) 
     sectionPoints,
     data,
     heightRoi,
-    transformationMatrix,
+    activeMatrix,
     factor,
     stationLayerRef,
     colorbarLimits,

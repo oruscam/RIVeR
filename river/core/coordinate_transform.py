@@ -44,6 +44,21 @@ def get_homography_from_camera_matrix(P: np.ndarray, z_level: float) -> np.ndarr
 	return transformation_matrix
 
 
+def get_section_matrix(section: dict, default_matrix):
+	"""
+	Pixel -> real-world matrix of one cross-section.
+	IPcam sections carry their own matrix (camera at their water level); others use the project one.
+
+	Parameters:
+	section (dict): Cross-section data from xsections.json.
+	default_matrix: Project transformation matrix.
+
+	Returns:
+	The section's 3x3 transformation matrix.
+	"""
+	return section.get("transformation_matrix", default_matrix)
+
+
 def orthorectify_image(
 	image_path: Path,
 	cam_solution: dict,

@@ -28,7 +28,7 @@ export const VelocityVector = ({
 }: VelocityVectorProps) => {
   const { interactiveLayerRef, badgeLayerRef } = layers;
   const { video } = useProjectSlice();
-  const { sections, activeSection, transformationMatrix } = useSectionSlice();
+  const { sections, activeSection, transformationMatrix, getMatrixOf } = useSectionSlice();
 
   const { seeAll, hoveredStation, onSetHoveredStation, onPinStation } = useUiSlice();
 
@@ -116,7 +116,7 @@ export const VelocityVector = ({
           data,
           magnitude,
           isReport,
-          transformationMatrix,
+          getMatrixOf(index),
           imageWidth,
           imageHeight,
           globalMin,
@@ -139,7 +139,7 @@ export const VelocityVector = ({
             data,
             magnitude,
             isReport,
-            transformationMatrix,
+            getMatrixOf(index),
             imageWidth,
             imageHeight,
             globalMin,
