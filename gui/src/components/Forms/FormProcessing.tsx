@@ -157,7 +157,11 @@ export const FormProcessing = ({
     setIsTesting(true);
     onClearStepAlert(PROCESSING_ERROR_ALERT_ID);
     onSetQuiverTest()
-      .then(() => setIsTesting(false))
+      .then(() => {
+        setIsTesting(false);
+        // Show the tested pair, not the median.
+        setShowMedian(false);
+      })
       .catch((error) => onAddStepAlert(PROCESSING_ERROR_ALERT_ID, 'error', error.message));
   };
 
