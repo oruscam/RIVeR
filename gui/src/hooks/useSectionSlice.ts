@@ -84,6 +84,14 @@ export const useSectionSlice = () => {
 
   const onSetDirPoints = async (canvasPoint: CanvasPoint | null, formPoint: FormPoint | null) => {
     const { rwPoints, dirPoints, bathimetry } = sections[activeSection];
+
+    // Unchanged form value (e.g. blur after Enter): nothing to do. Going on would
+    // reset pixelSize to 0 and wipe sectionPoints.
+    if (formPoint) {
+      const { firstFlag, secondFlag } = setChangesByForm(formPoint, dirPoints);
+      if (!firstFlag && !secondFlag) return;
+    }
+
     // Clean section points for better visualization.
     onUpdateSectionPoints([]);
     dispatch(setHasChanged({ value: true }));
