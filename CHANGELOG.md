@@ -19,11 +19,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New "Ignore Static Background" toggle in LSPIV advanced settings (on by default). Turning it off avoids flat, overestimated velocities when the water barely moves between frames (#255)
 - Results warns when the water moves less than 2 px between frames with "Ignore Static Background" on (#255)
 
+### Fixed
+
+- Frame extraction no longer shows an error after the window was closed and reopened on macOS (#247)
+- Stop and quitting the app now end the whole analysis, including the PIV worker processes, which used to keep running and slow the computer down (#246)
+
 ## CLI
 
 ### Added
 
 - `analyze-all` accepts `--mask-auto/--no-mask-auto` (#255)
+
+### Fixed
+
+- PIV no longer stalls on machines with many cores: the CLI limits OpenBLAS to one thread per process (set OPENBLAS_NUM_THREADS to override) (#245)
 
 
 # [3.8.5] - 2026-11-26
