@@ -25,6 +25,7 @@ from river.core.iwave_pipeline import (
 	prepare_iwave_scene,
 	run_iwave_analysis,
 )
+from river.core.image_preprocessing import BACKGROUND_FILENAME
 from river.core.piv_pipeline import run_analyze_all
 from river.core.stiv_pipeline import STIV_COLUMNS, _collect_frames, load_models, run_stiv_analysis
 
@@ -99,7 +100,7 @@ def run_full_analysis(
 	errors: dict[str, str] = {}
 
 	# ── Stage 1: PIV field (hash-skipped) ───────────────────────────────────
-	image_names = sorted(p.name for p in frames_dir.glob("*.jpg"))
+	image_names = sorted(p.name for p in frames_dir.glob("*.jpg") if p.name != BACKGROUND_FILENAME)
 	params_hash = compute_piv_params_hash(image_names, mask, bbox, piv_options)
 	piv_skipped = False
 	if results_path.exists():
@@ -113,7 +114,8 @@ def run_full_analysis(
 		piv_results = json.loads(results_path.read_text())
 	else:
 		_log("PIV: computing displacement field")
-		piv_results = run_analyze_all(frames_dir, mask, bbox, **piv_options)
+		# workdir kept out of piv_options so the params hash does not change.
+		piv_results = run_analyze_all(frames_dir, mask, bbox, workdir=workdir, **piv_options)
 		piv_results[PIV_HASH_KEY] = params_hash
 		results_path.write_text(json.dumps(piv_results))
 
