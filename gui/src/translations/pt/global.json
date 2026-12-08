@@ -218,6 +218,7 @@
     "preProcessingFilter": "Filtro de Pré-processamento",
     "grayscale": "Escala de Cinza",
     "removeBackground": "Remover Fundo",
+    "maskAuto": "Ignorar Fundo Estático",
     "clahe": "CLAHE",
     "clipLimit": "Limite de Corte",
     "processingSettings": "Filtro de Pós-processamento",
@@ -330,6 +331,7 @@
     "timeLeft": "Faltam {{time}}"
   },
   "Results": {
+    "smallDisplacement": "A água se move em média apenas {{px}} px entre quadros. Abaixo de {{min}} px, o LSPIV pode dar velocidades planas e superestimadas. Tente um passo de quadros maior ou desative “Ignorar Fundo Estático” em Processamento.",
     "title": "Resultados",
     "measured": "Medido",
     "interpolated": "Interpolado",

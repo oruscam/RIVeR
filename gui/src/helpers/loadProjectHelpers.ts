@@ -357,6 +357,7 @@ const onLoadProcessingForm = (values: ProcessingValues, dispatch: any, updateFor
     median_test_filtering,
     median_test_threshold,
     remove_background,
+    mask_auto,
     std_filtering,
     std_threshold,
     interrogation_area_1,
@@ -387,6 +388,7 @@ const onLoadProcessingForm = (values: ProcessingValues, dispatch: any, updateFor
       // toggles uncontrolled.
       stiv: stiv ?? true,
       iwave: iwave ?? true,
+      maskAuto: mask_auto ?? true,
       // Missing, null or corrupt -> automatic; a malformed value must never reach the CLI.
       iwaveManual: fromSettingsIwaveManual(iwave_manual),
     })
@@ -560,6 +562,7 @@ interface ProcessingValues {
   median_test_filtering?: boolean;
   median_test_threshold?: number;
   remove_background?: boolean;
+  mask_auto?: boolean;
   std_filtering?: boolean;
   std_threshold?: number;
   interrogation_area_1?: number;

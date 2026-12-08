@@ -218,6 +218,7 @@
     "preProcessingFilter": "Filtro di Pre-elaborazione",
     "grayscale": "Scala di Grigi",
     "removeBackground": "Rimuovi Sfondo",
+    "maskAuto": "Ignora Sfondo Statico",
     "clahe": "CLAHE",
     "clipLimit": "Limite di Clip",
     "processingSettings": "Filtro di Post-elaborazione",
@@ -330,6 +331,7 @@
     "timeLeft": "{{time}} rimanenti"
   },
   "Results": {
+    "smallDisplacement": "L'acqua si sposta in media solo di {{px}} px tra i fotogrammi. Sotto {{min}} px, LSPIV può dare velocità piatte e sovrastimate. Prova un passo di fotogrammi maggiore o disattiva “Ignora Sfondo Statico” in Elaborazione.",
     "title": "Risultati",
     "measured": "Misurato",
     "interpolated": "Interpolato",

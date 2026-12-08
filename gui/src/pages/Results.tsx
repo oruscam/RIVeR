@@ -1,5 +1,6 @@
 import { StepAlertList, Toast, ImageResults, Results as ResultsComponent, WizardButtons } from '../components';
-import { useProjectIssues, useUiSlice } from '../hooks';
+import { useDataSlice, useProjectIssues, useUiSlice } from '../hooks';
+import { smallDisplacementAlert } from '../helpers/smallDisplacement';
 import { FormHeader } from '../components/Forms/Components';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +13,8 @@ export const Results = () => {
   const { imageWidth: width, imageHeight: height, factor } = screenSizes;
   const { t } = useTranslation();
   const { alerts, onAction } = useProjectIssues('results');
+  const { fullQuiver, processing } = useDataSlice();
+  const displacementAlert = smallDisplacementAlert(fullQuiver, processing.form.maskAuto, t);
 
   if (!width || !height || !factor) return null;
 
@@ -22,7 +25,7 @@ export const Results = () => {
       </div>
       <div className="form-container">
         <FormHeader title={t('Results.title')} canEdit={false} showSections={true} />
-        <StepAlertList extra={alerts} onAction={onAction} />
+        <StepAlertList extra={displacementAlert ? [...alerts, displacementAlert] : alerts} onAction={onAction} />
         <ResultsComponent />
         <div className="footer">
           <WizardButtons formId="form-result" canFollow={true} />
