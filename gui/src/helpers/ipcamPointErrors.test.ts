@@ -30,3 +30,24 @@ test('errors are withheld when they no longer line up with the placed points', (
   expect(rows).toHaveLength(4);
   expect(rows.every((r) => r.error === null)).toBe(true);
 });
+
+test('ground uncertainty follows the placed points, and is null when missing or misaligned', () => {
+  const rows = ipcamPointErrors(points, {
+    reprojectionErrors: [1, 2, 3, 4],
+    groundUncertainty: [0.1, 0.2, 0.3, 0.4],
+  });
+  expect(rows.map((r) => [r.label, r.groundUncertainty])).toEqual([
+    ['a', 0.1],
+    ['c', 0.2],
+    ['d', 0.3],
+    ['e', 0.4],
+  ]);
+  expect(
+    ipcamPointErrors(points, { reprojectionErrors: [1, 2, 3, 4] }).every((r) => r.groundUncertainty === null)
+  ).toBe(true);
+  expect(
+    ipcamPointErrors(points, { reprojectionErrors: [1, 2, 3, 4], groundUncertainty: [0.1] }).every(
+      (r) => r.groundUncertainty === null
+    )
+  ).toBe(true);
+});

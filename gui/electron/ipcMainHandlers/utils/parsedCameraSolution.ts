@@ -9,6 +9,7 @@ function parsedCameraSolution(data: string) {
     projectedPoints: camera_solution.projected_points,
     meanError: camera_solution.error,
     uncertaintyEllipses: camera_solution.uncertainty_ellipses,
+    groundUncertainty: camera_solution.ground_uncertainty,
     cameraMatrix: camera_solution.camera_matrix,
     numPoints: camera_solution.num_points,
     pointIndices: camera_solution.point_indices,

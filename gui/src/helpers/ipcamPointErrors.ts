@@ -11,6 +11,8 @@ export interface IpcamPointError {
   label: string;
   /** Reprojection error in px, or null when the stored errors no longer line up with the points. */
   error: number | null;
+  /** Ground uncertainty in m (95 % semi-major axis), or null when missing or misaligned. */
+  groundUncertainty: number | null;
   /** Whether the point took part in the camera solve. */
   used: boolean;
 }
@@ -22,15 +24,18 @@ export interface IpcamPointError {
  */
 export function ipcamPointErrors(
   points: PointLike[],
-  solution: { reprojectionErrors: number[]; pointIndices?: number[] }
+  solution: { reprojectionErrors: number[]; pointIndices?: number[]; groundUncertainty?: number[] }
 ): IpcamPointError[] {
   const placed = points.map((p, index) => ({ p, index })).filter(({ p }) => !(p.x === 0 && p.y === 0));
   const aligned = solution.reprojectionErrors.length === placed.length;
+  const ground = solution.groundUncertainty;
+  const groundAligned = ground !== undefined && ground.length === placed.length;
   const optimized = solution.pointIndices ? new Set(solution.pointIndices) : null;
   return placed.map(({ p, index }, k) => ({
     index,
     label: p.label,
     error: aligned ? solution.reprojectionErrors[k] : null,
+    groundUncertainty: groundAligned ? ground[k] : null,
     used: optimized ? optimized.has(k) : p.selected,
   }));
 }

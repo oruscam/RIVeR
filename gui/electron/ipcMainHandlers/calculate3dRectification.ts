@@ -139,6 +139,7 @@ async function calculate3dRectification(riverCli: RiverCli) {
           projectedPoints: data.projected_points,
           meanError: data.error,
           uncertaintyEllipses: data.uncertainty_ellipses,
+          groundUncertainty: data.ground_uncertainty,
           cameraMatrix: data.camera_matrix,
           numPoints: data.num_points,
           pointIndices: data.point_indices,

@@ -269,48 +269,108 @@ def orthorectify_image_with_size_limit(
 	return transformed_img, extent
 
 
+def _ellipse_from_cov(center: np.ndarray, cov: np.ndarray, k: float) -> Dict:
+	"""Ellipse dict (center, width, height, angle) from a 2x2 covariance and a chi-square scale."""
+	eigenvals, eigenvecs = np.linalg.eigh(cov)
+	angle = np.degrees(np.arctan2(eigenvecs[1, 0], eigenvecs[0, 0]))
+	width = 2 * np.sqrt(k * abs(eigenvals[0]))
+	height = 2 * np.sqrt(k * abs(eigenvals[1]))
+	return {"center": center.tolist(), "width": float(width), "height": float(height), "angle": float(angle)}
+
+
+def _ground_homographies(P: np.ndarray, Z: np.ndarray) -> np.ndarray:
+	"""Ground-to-pixel homographies for planes Z (m x 3 x 3), one per point."""
+	H = np.empty((len(Z), 3, 3))
+	H[:, :, 0], H[:, :, 1] = P[:, 0], P[:, 1]
+	H[:, :, 2] = Z[:, None] * P[:, 2] + P[:, 3]
+	return H
+
+
+def _pixels_to_ground(P: np.ndarray, pixels: np.ndarray, Z: np.ndarray) -> np.ndarray:
+	"""Back-project pixels (m x 2) onto planes Z (m), one per point. Returns ground XY (m x 2)."""
+	g = np.linalg.solve(_ground_homographies(P, Z), np.column_stack((pixels, np.ones(len(Z))))[:, :, None])[:, :, 0]
+	return g[:, :2] / g[:, 2:3]
+
+
 def calculate_uncertainty_ellipses(
-	centers: np.ndarray, actual_points: np.ndarray, projected_points: np.ndarray, confidence: float = 0.95
-) -> List[Dict]:
+	P: np.ndarray,
+	used_dict: Dict[str, np.ndarray],
+	points_dict: Dict[str, np.ndarray],
+	confidence: float = 0.95,
+	n_boot: int = 500,
+	seed: int = 0,
+) -> Tuple[List[Dict], List[float]]:
 	"""
-	Calculate uncertainty ellipses for reprojection errors.
+	Uncertainty of each point from a bootstrap of the camera solution (issue #266).
+
+	Click noise sigma comes from the solve residuals. The camera is re-solved n_boot times
+	with the solve clicks moved by that noise. Each ellipse is centred on the clicked point
+	and covers camera + click error, in px. The ground value is the semi-major axis, in m,
+	of the same error back-projected onto the point's Z plane.
 
 	Parameters:
-		centers: Points to place an ellipse on (m x 2)
-		actual_points: Coordinates of the points used in the solve (n x 2)
-		projected_points: Projections of the points used in the solve (n x 2)
-		confidence: Confidence level for ellipse (default: 0.95)
+		P: 3x4 camera matrix
+		used_dict: Points used in the solve ('X', 'Y', 'Z', 'x', 'y')
+		points_dict: Points to place an ellipse on ('X', 'Y', 'Z', 'x', 'y')
+		confidence: Confidence level (default: 0.95)
+		n_boot: Number of bootstrap solves
+		seed: Random seed, for repeatable results
 
 	Returns:
-		List of dictionaries containing ellipse parameters for each center
+		(ellipses in px, one per point; semi-major axis on the ground in m, one per point)
 	"""
 	from scipy import stats
 
-	errors = projected_points - actual_points
-	ellipses = []
+	clicks = np.column_stack((points_dict["x"], points_dict["y"]))
+	Z = points_dict["Z"]
+	m = len(clicks)
 
-	# Chi-square value for desired confidence level
-	chi2_val = stats.chi2.ppf(confidence, df=2)
+	# Residual DOF: 2 per point minus 11 camera DOF
+	dof = 2 * len(used_dict["X"]) - 11
+	if dof <= 0:
+		zero = np.zeros((2, 2))
+		return [_ellipse_from_cov(c, zero, 0.0) for c in clicks], [0.0] * m
 
-	for center in centers:
-		# Residuals of the 5 closest solve points in the image
-		nearest = np.argsort(np.linalg.norm(actual_points - center, axis=1))[:5]
-		local_errors = errors[nearest]
+	residuals = project_points(P, used_dict) - np.column_stack((used_dict["x"], used_dict["y"]))
+	sigma2 = np.sum(residuals**2) / dof
+	sigma = np.sqrt(sigma2)
 
-		# Calculate covariance matrix of errors
-		cov = np.cov(local_errors.T)
+	# Canonical order, so the noise draw does not depend on list order
+	order = np.lexsort([used_dict[k] for k in ("y", "x", "Z", "Y", "X")])
+	used = {k: v[order] for k, v in used_dict.items()}
 
-		# Get eigenvalues and eigenvectors
-		eigenvals, eigenvecs = np.linalg.eigh(cov)
+	rng = np.random.default_rng(seed)
+	world_h = np.column_stack((points_dict["X"], points_dict["Y"], Z, np.ones(m)))
+	proj = np.full((n_boot, m, 2), np.nan)
+	ground = np.full((n_boot, m, 2), np.nan)
+	for b in range(n_boot):
+		noise = rng.normal(0.0, sigma, (len(used["x"]), 2))
+		try:
+			P_b = solve_c_matrix({**used, "x": used["x"] + noise[:, 0], "y": used["y"] + noise[:, 1]})
+			uvw = world_h @ P_b.T
+			proj[b] = uvw[:, :2] / uvw[:, 2:3]
+			ground[b] = _pixels_to_ground(P_b, clicks, Z)
+		except np.linalg.LinAlgError:
+			continue
 
-		# Calculate ellipse parameters
-		angle = np.degrees(np.arctan2(eigenvecs[1, 0], eigenvecs[0, 0]))
-		width = 2 * np.sqrt(chi2_val * abs(eigenvals[0]))  # Using abs to handle numerical instabilities
-		height = 2 * np.sqrt(chi2_val * abs(eigenvals[1]))
+	# Camera part from the bootstrap spread; click part added on top
+	G = np.linalg.inv(_ground_homographies(P, Z))
+	g = (G @ np.column_stack((clicks, np.ones(m)))[:, :, None])[:, :, 0]
+	ground_xy = g[:, :2] / g[:, 2:3]
+	k = stats.chi2.ppf(confidence, df=2)
 
-		ellipses.append({"center": center.tolist(), "width": width, "height": height, "angle": angle})
+	ellipses, ground_axes = [], []
+	for i in range(m):
+		ok = ~np.isnan(proj[:, i, 0])
+		cov_px = np.cov(proj[ok, i].T) + sigma2 * np.eye(2)
+		ellipses.append(_ellipse_from_cov(clicks[i], cov_px, k))
 
-	return ellipses
+		# d(ground)/d(pixel) at the click, to carry the click noise onto the ground
+		J = (G[i, :2, :2] - np.outer(ground_xy[i], G[i, 2, :2])) / g[i, 2]
+		cov_m = np.cov(ground[ok, i].T) + sigma2 * (J @ J.T)
+		ground_axes.append(float(np.sqrt(k * np.linalg.eigvalsh(cov_m)[-1])))
+
+	return ellipses, ground_axes
 
 
 def solve_c_matrix(GRPs: Dict[str, np.ndarray]) -> np.ndarray:
@@ -549,9 +609,12 @@ def get_camera_solution(
 		}
 	)
 
-	# One ellipse per point, from the residuals of its closest solve points
-	uncertainty_ellipses = calculate_uncertainty_ellipses(actual_points, used_actual, used_projected, confidence)
+	# One ellipse per point (px) and its ground uncertainty (m), from a bootstrap of the solve
+	uncertainty_ellipses, ground_uncertainty = calculate_uncertainty_ellipses(
+		camera_matrix, used_dict, full_processed_dict, confidence
+	)
 	result["uncertainty_ellipses"] = uncertainty_ellipses
+	result["ground_uncertainty"] = ground_uncertainty
 
 	# Generate orthorectified image if image path is provided
 	if image_path is not None:

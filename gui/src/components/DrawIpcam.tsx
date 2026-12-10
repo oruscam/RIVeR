@@ -1,6 +1,6 @@
 import * as d3 from 'd3';
 import { useEffect, useState } from 'react';
-import { useIpcamSlice } from '../hooks';
+import { useIpcamSlice, useProjectSlice } from '../hooks';
 import { OverlayLayers } from './OverlaySvg';
 import { drawIpcam, transformPointCoordinates } from './Graphs/drawIpcam';
 import { NOT_MAGNIFIER } from './Graphs/drawMagnifier';
@@ -32,6 +32,8 @@ export const DrawIpcam = ({
     cameraSolution,
   } = useIpcamSlice();
   const { interactiveLayerRef, uiLayerRef } = layers;
+  const { projectDetails } = useProjectSlice();
+  const isImperial = projectDetails.unitSistem === 'imperial';
 
   const [localPoints, setLocalPoints] = useState<IpcamPoint[] | null>(transformPointCoordinates(points, factor));
   const [mousePressed, setMousePressed] = useState(false);
@@ -70,6 +72,7 @@ export const DrawIpcam = ({
       onSetActivePoint,
       cameraSolution,
       imageSrc,
+      isImperial,
     });
     // onSetActivePoint/onSetPointPixelCoordinates are recreated every render; adding them would
     // clear and redraw the interactive layer on every parent re-render, interrupting an active drag
@@ -86,6 +89,7 @@ export const DrawIpcam = ({
     interactiveLayerRef,
     uiLayerRef,
     imageSrc,
+    isImperial,
   ]);
 
   useEffect(() => {

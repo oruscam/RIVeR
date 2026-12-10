@@ -51,6 +51,8 @@ interface CameraSolution {
   numPoints?: number;
   // Indices of the points used in the solution
   pointIndices?: number[];
+  // Ground uncertainty per placed point (95 % semi-major axis, m)
+  groundUncertainty?: number[];
 }
 
 interface Ipcam {
@@ -106,6 +108,7 @@ interface BackendCameraSolution {
   projectedPoints?: [number, number];
   pointIndices?: number[];
   numPoints?: number;
+  groundUncertainty?: number[];
 }
 
 interface SetPointPixelCoordinatesProps {

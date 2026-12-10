@@ -1,12 +1,13 @@
 import * as d3 from 'd3';
 import { getOverlayColors, getPinColors, getResidualColors } from '../../helpers/getCSSVar';
 import { ipcamErrorGrade } from '../../helpers/ipcamErrorGrade';
-import { ipcamPointErrors } from '../../helpers/ipcamPointErrors';
+import { IpcamPointError, ipcamPointErrors } from '../../helpers/ipcamPointErrors';
 import { IpcamPoint, SetPointPixelCoordinatesProps } from '../../store/ipcam/types';
 import { drawPin, PinKind, updatePinLean } from './drawPin';
 import { drawOverlayEllipse, drawOverlayLine, OVERLAY_STYLE } from './overlayStyle';
 import { Bounds, visibleImageBounds } from './pinLean';
 import { showMagnifier, hideMagnifier, NOT_MAGNIFIER } from './drawMagnifier';
+import { UNIT_CONVERSIONS, UNITS } from '../../constants/constants';
 
 interface drawIpcamProps {
   layer: d3.Selection<SVGGElement, unknown, null, undefined>;
@@ -23,6 +24,7 @@ interface drawIpcamProps {
   onSetActivePoint: (index: number) => void;
   cameraSolution: any | null;
   imageSrc: string;
+  isImperial: boolean;
 }
 
 /** A point left out of the solve keeps a smaller pin. */
@@ -43,6 +45,7 @@ const drawIpcam = ({
   onSetActivePoint,
   cameraSolution,
   imageSrc,
+  isImperial,
 }: drawIpcamProps) => {
   layer.selectAll(NOT_MAGNIFIER).remove();
   d3.selectAll(uiLayer.selectAll('*')).remove();
@@ -55,6 +58,7 @@ const drawIpcam = ({
     .drag<SVGGElement, { index: number }, { x: number; y: number }>()
     .subject((event) => ({ x: event.x, y: event.y }))
     .on('start', function (_event, d) {
+      layer.selectAll('.ipcam-chip').remove();
       onSetActivePoint(d.index);
       d3.select(this.ownerSVGElement).style('cursor', 'default');
     })
@@ -105,16 +109,17 @@ const drawIpcam = ({
     return selected ? 'point' : 'muted';
   };
 
-  const errors =
+  const rows =
     cameraSolution === null
-      ? new Map<number, number | null>()
-      : new Map(ipcamPointErrors(localPoints, cameraSolution).map((e) => [e.index, e.error]));
+      ? new Map<number, IpcamPointError>()
+      : new Map(ipcamPointErrors(localPoints, cameraSolution).map((e) => [e.index, e]));
 
   localPoints.forEach((point, index) => {
     if (cameraSolution === null && point.selected === false) return;
     if (point.wasEstablished === false && activePoint !== index) return;
 
-    const error = errors.get(index) ?? null;
+    const row = rows.get(index);
+    const error = row?.error ?? null;
     if (cameraSolution !== null && point.selected) {
       drawEllipse(point, layer, factor, scale);
       drawResidual(point, error, layer, factor, scale);
@@ -133,10 +138,27 @@ const drawIpcam = ({
       .datum({ index })
       .call(dragPoint as any);
 
-    if (activePoint === index) {
-      drawPointChip({ layer, pin: g, point, error: cameraSolution === null ? undefined : error, scale, bounds });
-    }
+    // Chip on hover only, for any pin
+    const ground = cameraSolution !== null ? (row?.groundUncertainty ?? null) : null;
+    g.on('mouseenter.chip', () =>
+      drawPointChip({
+        layer,
+        pin: g,
+        point,
+        error: cameraSolution === null ? undefined : error,
+        ground: ground === null ? null : formatLength(ground, isImperial),
+        scale,
+        bounds,
+      })
+    ).on('mouseleave.chip', () => layer.selectAll('.ipcam-chip').remove());
   });
+};
+
+/** Ground length in the project's units: m, or ft when imperial. */
+const formatLength = (metres: number, isImperial: boolean) => {
+  const factor = isImperial ? UNIT_CONVERSIONS.M_TO_FT : 1;
+  const unit = isImperial ? UNITS.IMPERIAL.LONGITUDE : UNITS.SI.LONGITUDE;
+  return `${(metres * factor).toFixed(2)} ${unit}`;
 };
 
 const transformPointCoordinates = (points: IpcamPoint[] | null, factor: number): IpcamPoint[] | null => {
@@ -209,6 +231,7 @@ const drawPointChip = ({
   pin,
   point,
   error,
+  ground,
   scale,
   bounds,
 }: {
@@ -216,6 +239,7 @@ const drawPointChip = ({
   pin: d3.Selection<SVGGElement, unknown, null, undefined>;
   point: IpcamPoint;
   error: number | null | undefined;
+  ground: string | null;
   scale: number;
   bounds: Bounds;
 }) => {
@@ -238,6 +262,9 @@ const drawPointChip = ({
       .append('tspan')
       .attr('dx', gapBeforeError)
       .text(`${error.toFixed(2)} px`);
+  }
+  if (ground !== null) {
+    text.append('tspan').text(` · ${ground}`);
   }
 
   // Laid out from the measured text, so the chip fits any label.
