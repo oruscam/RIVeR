@@ -26,6 +26,8 @@ export interface SectionResult {
   /** Surface-to-mean velocity coefficient used for the discharge (all techniques). */
   alpha: number | null;
   numStations: number;
+  /** m, the section's water level; undefined without a bathymetry. */
+  level: number | undefined;
   comparison: TechniqueQ[];
 }
 
@@ -150,6 +152,7 @@ export function buildReportModel({ sections, step, fps }: ReportModelInput): Rep
       seeded: isLspiv && artificialSeeding,
       alpha,
       numStations: data.num_stations,
+      level: section.bathimetry?.level,
       comparison,
     });
   });

@@ -1,4 +1,5 @@
 import { PixelSize } from '../store/section/types';
+import { updateSectionsCounter } from '../store/section/sectionSlice';
 import { getBathimetryValues } from './getBathimetryValues';
 import { loadedBathymetry } from './locatedBathymetry';
 import { MODULE_NUMBER } from '../constants/constants';
@@ -195,6 +196,8 @@ const onLoadCrossSections = (
 ) => {
   let flag = true;
   let flagData = false;
+  // Loaded sections are not new: without this, onSetSections sees a count change and clears the results.
+  dispatch(updateSectionsCounter(Object.keys(values).filter((key) => key !== 'summary').length));
   Object.entries(values).forEach(async ([key, value]: [string, XSectionValue]) => {
     const {
       rw_length,
@@ -300,6 +303,11 @@ const onLoadCrossSections = (
           addSection({
             name: key,
             drawLine: false,
+            // Same defaults the first section gets from the store's default section.
+            extraFields: false,
+            hasChanged: false,
+            artificialSeeding: false,
+            activeTechnique: 'lspiv',
             sectionPoints: [
               { x: xl, y: yl },
               { x: xr, y: yr },
