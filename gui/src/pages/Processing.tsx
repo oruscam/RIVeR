@@ -28,6 +28,8 @@ export const Processing = () => {
   } = useDataSlice();
   const { extraFields } = processing;
   const [showMedian, setShowMedian] = useState(fullQuiver !== null);
+  // Median needs an Analyze result; image, carousel and form share this value.
+  const medianVisible = showMedian && fullQuiver !== null;
   const iwaveDefaults = useIwaveDefaults({
     fullQuiver,
     heightRoi: processing.form.heightRoi,
@@ -192,7 +194,7 @@ export const Processing = () => {
           stivAvailable={stivAvailable}
         />
         <ImageProcessing
-          showMedian={showMedian}
+          showMedian={medianVisible}
           previewMode={previewMode}
           stiPaths={stiSlots}
           stiEmptyLabels={stiEmptyLabels}
@@ -207,7 +209,7 @@ export const Processing = () => {
           }
           active={active}
           setActiveImage={onSetActiveImage}
-          showMedian={showMedian && fullQuiver !== null}
+          showMedian={medianVisible}
           setShowMedian={setShowMedian}
           mode={previewMode === 'frames' ? 'analize' : 'processing'}
           showStivMarkers={previewMode === 'sti'}
@@ -218,7 +220,7 @@ export const Processing = () => {
         <StepAlertList extra={alerts} onAction={onAction} exclude={[PROCESSING_ERROR_ALERT_ID]} />
         <FormProcessing
           extraFields={extraFields}
-          showMedian={showMedian}
+          showMedian={medianVisible}
           setShowMedian={setShowMedian}
           previewMode={previewMode}
           setPreviewMode={onSetPreviewMode}

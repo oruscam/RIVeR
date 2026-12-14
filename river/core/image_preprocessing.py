@@ -13,6 +13,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+# Saved in the project folder; older versions saved it in frames/, so frame listings skip it.
+BACKGROUND_FILENAME = "background.jpg"
+
 
 def preprocess_image(image: Path, filt_grayscale, filt_clahe, clip_limit_clahe, filt_sub_background, background):
 	image = cv2.imread(image, cv2.IMREAD_GRAYSCALE) if filt_grayscale else cv2.imread(image)

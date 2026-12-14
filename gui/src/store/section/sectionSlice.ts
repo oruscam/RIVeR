@@ -50,6 +50,9 @@ const sectionSlice = createSlice({
     setRealWorldPoints: (state, action: PayloadAction<Point[]>) => {
       state.sections[state.activeSection].rwPoints = action.payload;
     },
+    setRealWorldPointsAt: (state, action: PayloadAction<{ points: Point[]; index: number }>) => {
+      state.sections[action.payload.index].rwPoints = action.payload.points;
+    },
     setDrawLine: (state, action: PayloadAction<boolean>) => {
       state.sections[state.activeSection].drawLine = action.payload;
     },
@@ -162,6 +165,7 @@ export const {
   setIsDraggingPoint,
   setPixelSize,
   setRealWorldPoints,
+  setRealWorldPointsAt,
   setSectionData,
   setSectionPoints,
   setSectionWorking,

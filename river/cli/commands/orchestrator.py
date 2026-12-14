@@ -33,6 +33,8 @@ from river.core.orchestrator import run_full_analysis
 @click.option("-bb", "--bbox", envvar="BBOX_PATH", type=click.File(), default=None, help="The bounding box for the region of interest")
 @click.option("-i1", "--interrogation-area-1", type=int, default=128, show_default=True, help="The size of the interrogation area.")
 @click.option("-i2", "--interrogation-area-2", type=int, default=None, help="The size of the second interrogation area.")
+# Paired form: a lone --no-* flag with default=True is ignored by Click >= 8.2
+@click.option("--mask-auto/--no-mask-auto", default=True, show_default=True, help="Whether to suppress the zero-displacement correlation peak.")
 @click.option("-sf", "--no-standard-filter", "standard_filter", type=bool, is_flag=True, default=True, help="Whether to apply standard deviation filtering.")
 @click.option("-st", "--standard-threshold", type=int, default=4, show_default=True, help="The threshold for standard deviation filtering.")
 @click.option("-mf", "--no-median-test-filter", "median_test_filter", type=bool, is_flag=True, default=True, help="Whether to apply median test filtering.")
@@ -59,6 +61,7 @@ def analyze_all(
 	bbox,
 	interrogation_area_1: int,
 	interrogation_area_2: Optional[int],
+	mask_auto: bool,
 	standard_filter: bool,
 	standard_threshold: int,
 	median_test_filter: bool,
@@ -97,6 +100,9 @@ def analyze_all(
 		filter_sub_background=filter_sub_background,
 		save_background=False,
 	)
+	# Only when off, so existing PIV caches stay valid
+	if not mask_auto:
+		piv_options["mask_auto"] = False
 
 	return run_full_analysis(
 		frames_dir=frames_dir,

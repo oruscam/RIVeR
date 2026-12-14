@@ -10,6 +10,8 @@ interface FormProcessing {
   iwave: boolean;
   /** null = automatic; otherwise the frozen manual set sent on every analysis. */
   iwaveManual: IwaveManual | null;
+  /** Suppress the zero-displacement correlation peak (PIV mask_auto). */
+  maskAuto: boolean;
   medianTestEpsilon: number;
   medianTestFiltering: boolean;
   medianTestThreshold: number;

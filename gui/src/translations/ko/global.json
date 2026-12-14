@@ -218,6 +218,7 @@
     "preProcessingFilter": "전처리 필터링",
     "grayscale": "그레이스케일",
     "removeBackground": "배경 제거",
+    "maskAuto": "정적 배경 무시",
     "clahe": "CLAHE",
     "clipLimit": "클립 한계",
     "processingSettings": "처리 설정",
@@ -329,6 +330,7 @@
     "timeLeft": "{{time}} 남음"
   },
   "Results": {
+    "smallDisplacement": "프레임 사이 물의 평균 이동량이 {{px}} px에 불과합니다. {{min}} px 미만에서는 LSPIV가 평평하고 과대평가된 유속을 낼 수 있습니다. 프레임 간격을 늘리거나 처리에서 “정적 배경 무시”를 끄세요.",
     "title": "결과",
     "measured": "실측값",
     "interpolated": "보간값",

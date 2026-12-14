@@ -21,6 +21,8 @@ export const SectionBlock = ({ result, rowEnd, frame, factor, measure = false }:
   const { projectDetails } = useProjectSlice();
   const qF = projectDetails.unitSistem === 'imperial' ? UNIT_CONVERSIONS.M3_TO_FT3 : 1;
   const flow = getUnit(projectDetails.unitSistem, 'flow');
+  const lengthF = projectDetails.unitSistem === 'imperial' ? UNIT_CONVERSIONS.M_TO_FT : 1;
+  const length = getUnit(projectDetails.unitSistem, 'longitude');
 
   return (
     <article className="sec">
@@ -42,6 +44,12 @@ export const SectionBlock = ({ result, rowEnd, frame, factor, measure = false }:
           {t('Results.interpolated')} · {result.numStations}{' '}
           {t('Report.Doc.stations', { defaultValue: 'stations' })}
           {result.alpha !== null && <> · α {result.alpha.toFixed(2)}</>}
+          {result.level !== undefined && (
+            <>
+              {' '}
+              · {t('CrossSections.level')} {(result.level * lengthF).toFixed(2)} {length}
+            </>
+          )}
         </span>
       </div>
 

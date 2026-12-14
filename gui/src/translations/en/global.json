@@ -228,6 +228,7 @@
     "preProcessingFilter": "Pre-processing filtering",
     "grayscale": "Grayscale",
     "removeBackground": "Remove Background",
+    "maskAuto": "Ignore Static Background",
     "clahe": "CLAHE",
     "clipLimit": "Clip Limit",
     "processingSettings": "Processing settings",
@@ -328,6 +329,7 @@
     }
   },
   "Results": {
+    "smallDisplacement": "The water moves only {{px}} px between frames on average. Below {{min}} px, LSPIV can give flat, overestimated velocities. Try a larger frame step, or turn off “Ignore Static Background” in Processing.",
     "title": "Results",
     "measured": "Measured",
     "interpolated": "Interpolated",

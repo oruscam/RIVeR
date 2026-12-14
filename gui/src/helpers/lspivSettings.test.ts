@@ -23,7 +23,7 @@ describe('LspivSettings layout (rules 2, 3, 6, 7)', () => {
   });
 
   it('uses compact switches and fields, no legacy pills or field titles', () => {
-    expect(src.match(/className="switch switch-sm"/g)).toHaveLength(4);
+    expect(src.match(/className="switch switch-sm"/g)).toHaveLength(5);
     expect(src).not.toMatch(/field-title|switch-container|input-field-little|divider-line/);
   });
 
@@ -53,7 +53,7 @@ describe('Review Focus 2-4: values reach the form and the store', () => {
     // A field that replaces the registered onChange leaves the form's copy
     // stale, which shows the moment a dependent unmounts and remounts.
     const forwards = src.match(/\.onChange\(event\)/g) ?? [];
-    expect(forwards.length).toBe(9); // 4 switches + clip, std threshold, epsilon, median threshold, window size
+    expect(forwards.length).toBe(10); // 5 switches + clip, std threshold, epsilon, median threshold, window size
   });
 
   it('Std filtering threshold is written to the store', () => {

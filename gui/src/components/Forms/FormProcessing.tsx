@@ -68,6 +68,7 @@ export const FormProcessing = ({
     step1,
     heightRoi,
     removeBackground,
+    maskAuto,
     clahe,
     clipLimit,
     stdFiltering,
@@ -114,6 +115,7 @@ export const FormProcessing = ({
       step_1: step1,
       roi_height: heightRoi,
       remove_background: removeBackground,
+      mask_auto: maskAuto,
       clahe: clahe,
       clip_limit: clipLimit,
       std_filtering: stdFiltering,
@@ -157,7 +159,11 @@ export const FormProcessing = ({
     setIsTesting(true);
     onClearStepAlert(PROCESSING_ERROR_ALERT_ID);
     onSetQuiverTest()
-      .then(() => setIsTesting(false))
+      .then(() => {
+        setIsTesting(false);
+        // Show the tested pair, not the median.
+        setShowMedian(false);
+      })
       .catch((error) => onAddStepAlert(PROCESSING_ERROR_ALERT_ID, 'error', error.message));
   };
 

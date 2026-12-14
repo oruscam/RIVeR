@@ -229,6 +229,12 @@ export const ProcessingBlock = ({ model }: { model: ReportModel }) => {
                 <dd>{yes}</dd>
               </>
             )}
+            {form.maskAuto && (
+              <>
+                <dt>{t('Processing.maskAuto')}</dt>
+                <dd>{yes}</dd>
+              </>
+            )}
             <dt>{t('Processing.windowSizes')}</dt>
             <dd>
               {form.step1} | {form.step1 / 2} px

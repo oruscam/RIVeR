@@ -27,6 +27,7 @@ export const LspivSettings = ({
   const { t } = useTranslation();
 
   const removeBackground = register('remove_background');
+  const maskAutoField = register('mask_auto');
   const claheField = register('clahe');
   const clipLimit = register('clip_limit');
   const stdField = register('std_filtering');
@@ -55,6 +56,21 @@ export const LspivSettings = ({
             onChange={(event) => {
               removeBackground.onChange(event);
               onUpdateProcessing({ removeBackground: event.currentTarget.checked });
+            }}
+          />
+          <span className="slider"></span>
+        </label>
+      </div>
+      <div className="field-row">
+        <span className="field-row-label">{t('Processing.maskAuto')}</span>
+        <label className="switch switch-sm">
+          <input
+            type="checkbox"
+            {...maskAutoField}
+            disabled={isBackendWorking}
+            onChange={(event) => {
+              maskAutoField.onChange(event);
+              onUpdateProcessing({ maskAuto: event.currentTarget.checked });
             }}
           />
           <span className="slider"></span>

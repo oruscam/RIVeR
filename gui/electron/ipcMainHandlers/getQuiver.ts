@@ -102,6 +102,7 @@ async function createOptions(
     medianTestFiltering,
     medianTestThreshold,
     removeBackground,
+    maskAuto,
     stdFiltering,
     stdThreshold,
     step1,
@@ -117,6 +118,7 @@ async function createOptions(
     interrogation_area_2: step2,
     roi_height: heightRoi,
     remove_background: removeBackground,
+    mask_auto: maskAuto,
     clahe: clahe,
     clip_limit: clipLimit,
     std_filtering: stdFiltering,
@@ -135,6 +137,9 @@ async function createOptions(
   if (mode === 'test') {
     const options = [
       'piv-test',
+      // Keeps background.jpg out of frames/, where it broke Analyze.
+      '--workdir',
+      projectDirectory,
       '--bbox',
       bboxPath,
       '--mask',
@@ -143,6 +148,7 @@ async function createOptions(
       step1,
       '--interrogation-area-2',
       step1 / 2,
+      maskAuto === false ? '--no-mask-auto' : '',
       stdFiltering ? '--standard-threshold' : '--no-standard-filter',
       stdFiltering ? stdThreshold : '',
       medianTestFiltering ? '--epsilon' : '--no-median-test-filter',
@@ -174,6 +180,7 @@ async function createOptions(
     step1,
     '--interrogation-area-2',
     step1 / 2,
+    maskAuto === false ? '--no-mask-auto' : '',
     stdFiltering ? '--standard-threshold' : '--no-standard-filter',
     stdFiltering ? stdThreshold : '',
     medianTestFiltering ? '--epsilon' : '--no-median-test-filter',

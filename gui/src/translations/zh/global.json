@@ -218,6 +218,7 @@
     "preProcessingFilter": "预处理滤波",
     "grayscale": "灰度化",
     "removeBackground": "背景去除",
+    "maskAuto": "忽略静态背景",
     "clahe": "CLAHE",
     "clipLimit": "限幅阈值",
     "processingSettings": "处理设置",
@@ -329,6 +330,7 @@
     "timeLeft": "剩余 {{time}}"
   },
   "Results": {
+    "smallDisplacement": "帧间水面平均仅移动 {{px}} px。低于 {{min}} px 时，LSPIV 可能给出平坦且偏高的流速。请增大帧间隔，或在处理中关闭“忽略静态背景”。",
     "title": "结果",
     "measured": "实测值",
     "interpolated": "插值",

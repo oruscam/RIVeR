@@ -218,6 +218,7 @@
     "preProcessingFilter": "تصفية المعالجة المسبقة",
     "grayscale": "تدرج الرمادي",
     "removeBackground": "إزالة الخلفية",
+    "maskAuto": "تجاهل الخلفية الثابتة",
     "clahe": "CLAHE",
     "clipLimit": "حد القطع",
     "processingSettings": "إعدادات المعالجة",
@@ -334,6 +335,7 @@
     "timeLeft": "متبقٍ {{time}}"
   },
   "Results": {
+    "smallDisplacement": "تتحرك المياه في المتوسط {{px}} px فقط بين الإطارات. عندما تكون الإزاحة أقل من {{min}} px قد يعطي LSPIV سرعات ثابتة ومبالغًا فيها. جرّب خطوة إطارات أكبر أو أوقف «تجاهل الخلفية الثابتة» في المعالجة.",
     "title": "النتائج",
     "measured": "قيم مقيسة",
     "interpolated": "قيم محسوبة",

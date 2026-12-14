@@ -105,6 +105,13 @@ from river.core.piv_pipeline import run_analyze_all, run_test
 @click.option(
 	"-fs", "--filter-sub-background", type=bool, is_flag=True, default=False, help="Whether to subtract background."
 )
+@click.option(
+	"-w",
+	"--workdir",
+	default=None,
+	help="Project folder where the background is saved. Defaults to the frames folder.",
+	type=click.Path(exists=True, dir_okay=True, writable=True, resolve_path=True, path_type=Path),
+)
 @click.command
 @render_response
 def piv_test(
@@ -126,6 +133,7 @@ def piv_test(
 	filter_clahe: bool,
 	clip_limit_clahe: int,
 	filter_sub_background: bool,
+	workdir: Optional[Path],
 ):
 	if mask is not None:
 		mask = load_mask(mask)
@@ -152,6 +160,7 @@ def piv_test(
 		filter_clahe,
 		clip_limit_clahe,
 		filter_sub_background,
+		workdir=workdir,
 	)
 
 

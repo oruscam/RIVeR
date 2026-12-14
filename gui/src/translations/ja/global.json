@@ -218,6 +218,7 @@
     "preProcessingFilter": "前処理フィルタリング",
     "grayscale": "グレースケール",
     "removeBackground": "背景除去",
+    "maskAuto": "静止背景を無視",
     "clahe": "CLAHE",
     "clipLimit": "クリップ制限",
     "processingSettings": "処理設定",
@@ -329,6 +330,7 @@
     "timeLeft": "残り {{time}}"
   },
   "Results": {
+    "smallDisplacement": "フレーム間の水の移動量は平均わずか {{px}} px です。{{min}} px 未満では、LSPIV が平坦で過大な流速を示すことがあります。フレームステップを大きくするか、処理で「静止背景を無視」をオフにしてください。",
     "title": "結果",
     "measured": "実測値",
     "interpolated": "補間値",

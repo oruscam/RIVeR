@@ -48,10 +48,16 @@ export const FormCrossSections = ({ onSubmit, name, index }: FormCrossSectionsPr
 
       if (isNaN(rawValue)) return;
 
-      const valueInMeters = toSI(rawValue);
-      if (valueInMeters === bathimetry.level) return;
+      // No bathymetry yet: no limits to validate against.
+      if (yMax === undefined || yMin === undefined) return;
 
-      if (yMax !== undefined && yMin !== undefined && valueInMeters <= yMax && valueInMeters > yMin) {
+      const valueInMeters = toSI(rawValue);
+      if (valueInMeters === bathimetry.level) {
+        onClearFieldError(`${name}_Level`);
+        return;
+      }
+
+      if (valueInMeters <= yMax && valueInMeters > yMin) {
         onClearFieldError(`${name}_Level`);
         onUpdateSection({ level: valueInMeters }, cameraSolution?.cameraMatrix);
         document.getElementById(nextFieldId)?.focus();
@@ -60,8 +66,8 @@ export const FormCrossSections = ({ onSubmit, name, index }: FormCrossSectionsPr
         onSetFieldError(
           `${name}_Level`,
           t('CrossSections.Errors.levelError', {
-            yMin: yMin !== undefined ? (toDisplay(yMin) as number).toFixed(2) : undefined,
-            yMax: yMax !== undefined ? (toDisplay(yMax) as number).toFixed(2) : undefined,
+            yMin: (toDisplay(yMin) as number).toFixed(2),
+            yMax: (toDisplay(yMax) as number).toFixed(2),
           })
         );
       }

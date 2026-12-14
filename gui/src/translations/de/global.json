@@ -218,6 +218,7 @@
     "preProcessingFilter": "Vorverarbeitungsfilter",
     "grayscale": "Graustufen",
     "removeBackground": "Hintergrund Entfernen",
+    "maskAuto": "Statischen Hintergrund Ignorieren",
     "clahe": "CLAHE",
     "clipLimit": "Clipping-Grenze",
     "processingSettings": "Nachbearbeitungsfilter",
@@ -330,6 +331,7 @@
     "timeLeft": "noch {{time}}"
   },
   "Results": {
+    "smallDisplacement": "Das Wasser bewegt sich im Mittel nur {{px}} px zwischen den Bildern. Unter {{min}} px kann LSPIV flache, überschätzte Geschwindigkeiten liefern. Wählen Sie einen größeren Bildschritt oder deaktivieren Sie „Statischen Hintergrund Ignorieren“ in der Verarbeitung.",
     "title": "Ergebnisse",
     "measured": "Gemessen",
     "interpolated": "Interpoliert",
