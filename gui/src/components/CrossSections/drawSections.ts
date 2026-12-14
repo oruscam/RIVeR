@@ -521,7 +521,8 @@ const drawInteractiveSection = ({
 
   // Clean only interactive-layer elements (zoom layer) and interactive UI overlays
   layer.selectAll(`.${sectionClass}`).remove();
-  uiLayer.selectAll(`.${interactiveUiClass}`).remove();
+  // Remove pins of every section, so a previously active one leaves none behind.
+  uiLayer.selectAll("[class*='interactive-ui-']").remove();
 
   // Section dashed line when not dragging — drawn first so the solid direction
   // line paints on top of it where the two overlap. Label is owned by the
