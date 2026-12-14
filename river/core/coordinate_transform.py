@@ -270,18 +270,19 @@ def orthorectify_image_with_size_limit(
 
 
 def calculate_uncertainty_ellipses(
-	actual_points: np.ndarray, projected_points: np.ndarray, confidence: float = 0.95
+	centers: np.ndarray, actual_points: np.ndarray, projected_points: np.ndarray, confidence: float = 0.95
 ) -> List[Dict]:
 	"""
 	Calculate uncertainty ellipses for reprojection errors.
 
 	Parameters:
-		actual_points: Original point coordinates (n x 2)
-		projected_points: Projected point coordinates (n x 2)
+		centers: Points to place an ellipse on (m x 2)
+		actual_points: Coordinates of the points used in the solve (n x 2)
+		projected_points: Projections of the points used in the solve (n x 2)
 		confidence: Confidence level for ellipse (default: 0.95)
 
 	Returns:
-		List of dictionaries containing ellipse parameters for each point
+		List of dictionaries containing ellipse parameters for each center
 	"""
 	from scipy import stats
 
@@ -291,11 +292,10 @@ def calculate_uncertainty_ellipses(
 	# Chi-square value for desired confidence level
 	chi2_val = stats.chi2.ppf(confidence, df=2)
 
-	for i in range(len(actual_points)):
-		# Get local errors (using neighborhood of points)
-		start_idx = max(0, i - 2)
-		end_idx = min(len(errors), i + 3)
-		local_errors = errors[start_idx:end_idx]
+	for center in centers:
+		# Residuals of the 5 closest solve points in the image
+		nearest = np.argsort(np.linalg.norm(actual_points - center, axis=1))[:5]
+		local_errors = errors[nearest]
 
 		# Calculate covariance matrix of errors
 		cov = np.cov(local_errors.T)
@@ -308,7 +308,7 @@ def calculate_uncertainty_ellipses(
 		width = 2 * np.sqrt(chi2_val * abs(eigenvals[0]))  # Using abs to handle numerical instabilities
 		height = 2 * np.sqrt(chi2_val * abs(eigenvals[1]))
 
-		ellipses.append({"center": actual_points[i].tolist(), "width": width, "height": height, "angle": angle})
+		ellipses.append({"center": center.tolist(), "width": width, "height": height, "angle": angle})
 
 	return ellipses
 
@@ -447,7 +447,7 @@ def get_camera_solution(
 ) -> Dict[str, Union[np.ndarray, float, Tuple[int, ...], int, None]]:
 	"""
 	Get camera matrix, position, uncertainty ellipses, and optionally generate orthorectified image.
-	Ensures error is always calculated against the full dataset.
+	Per-point errors cover the full dataset; the mean error and ellipses use only the solve points.
 	Autoflip feature has been removed for more predictable behavior.
 
 	Parameters:
@@ -458,7 +458,7 @@ def get_camera_solution(
 		flip_x: Whether to flip the x-axis orientation in the orthorectified image (default: False)
 		flip_y: Whether to flip the y-axis orientation in the orthorectified image (default: True)
 		confidence: Confidence level for uncertainty ellipses
-		full_grp_dict: Original full dataset for error calculation (if None, uses grp_dict)
+		full_grp_dict: Original full dataset for per-point errors (if None, uses grp_dict)
 
 	Returns:
 		Dict containing camera solution parameters including projected points
@@ -525,24 +525,32 @@ def get_camera_solution(
 		except Exception as e:
 			raise OptimalCameraMatrixError(f"Failed to solve camera matrix: {str(e)}")
 
-	# Calculate error using full dataset
+	# Per-point errors over the full dataset
 	world_coords = {"X": full_processed_dict["X"], "Y": full_processed_dict["Y"], "Z": full_processed_dict["Z"]}
 	projected_points = project_points(camera_matrix, world_coords)
 	actual_points = np.column_stack((full_processed_dict["x"], full_processed_dict["y"]))
 	reprojection_errors = np.sqrt(np.sum((actual_points - projected_points) ** 2, axis=1))
 
+	# Points used in the solve: mean error and ellipses come from these only
+	used_dict = processed_dict
+	if optimize_solution:
+		used_dict = {k: v[list(best_indices)] for k, v in processed_dict.items()}
+	used_actual = np.column_stack((used_dict["x"], used_dict["y"]))
+	used_projected = project_points(camera_matrix, used_dict)
+	used_errors = np.sqrt(np.sum((used_actual - used_projected) ** 2, axis=1))
+
 	result.update(
 		{
 			"camera_matrix": camera_matrix.tolist() if isinstance(camera_matrix, np.ndarray) else camera_matrix,
 			"camera_position": get_camera_center(camera_matrix).tolist(),
-			"error": np.mean(reprojection_errors),
+			"error": np.mean(used_errors),
 			"reprojection_errors": reprojection_errors.tolist(),
 			"projected_points": projected_points.tolist(),  # Add projected points to the result
 		}
 	)
 
-	# Calculate uncertainty ellipses using the full dataset
-	uncertainty_ellipses = calculate_uncertainty_ellipses(actual_points, projected_points, confidence)
+	# One ellipse per point, from the residuals of its closest solve points
+	uncertainty_ellipses = calculate_uncertainty_ellipses(actual_points, used_actual, used_projected, confidence)
 	result["uncertainty_ellipses"] = uncertainty_ellipses
 
 	# Generate orthorectified image if image path is provided
