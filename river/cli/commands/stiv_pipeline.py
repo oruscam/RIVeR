@@ -4,7 +4,7 @@ from pathlib import Path
 import click
 
 from river.cli.commands.utils import render_response
-from river.core.stiv_pipeline import run_stiv_analysis, stiv_weights_available
+from river.core.stiv_pipeline import download_stiv_weights, run_stiv_analysis, stiv_weights_available
 
 
 @click.command(help="Check whether STIV model weights are present on disk (no torch import).")
@@ -12,6 +12,14 @@ from river.core.stiv_pipeline import run_stiv_analysis, stiv_weights_available
 def stiv_status() -> dict:
 	"""Report STIV weight availability without loading the model."""
 	return stiv_weights_available()
+
+
+@click.command(help="Download the STIV model weights from Zenodo into the installed package.")
+@click.option("--force", is_flag=True, default=False, help="Download again even if the weights are already present.")
+@render_response
+def stiv_download_weights(force: bool) -> dict:
+	"""Fetch and install the STIV weights."""
+	return download_stiv_weights(force=force)
 
 
 @click.command(help="Run STIV analysis for the current cross-section and fuse with LSPIV results.")

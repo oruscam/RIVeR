@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Callable, Optional
@@ -35,6 +36,8 @@ STIV_COLUMNS = [
 ]
 
 _MODEL_DIR = Path(__file__).parent / "stiv_model"
+# Keep in sync with .github/scripts/download_stiv_weights.{sh,ps1}.
+STIV_WEIGHTS_URL = "https://zenodo.org/records/22050810/files/angle.zip?download=1"
 
 _angle_members: Optional[list] = None
 _sign_model = None
@@ -279,6 +282,60 @@ def stiv_weights_available() -> dict:
 	]
 	missing = [str(p) for p in required if not p.is_file()]
 	return {"available": not missing, "missing": missing}
+
+
+def download_stiv_weights(force: bool = False, url: str = STIV_WEIGHTS_URL) -> dict:
+	"""Download the STIV weights zip from Zenodo and install it into _MODEL_DIR.
+
+	Mirrors .github/scripts/download_stiv_weights.sh: the zip holds top-level
+	'angle/' and 'sign/' folders (weights + their metadata JSONs).
+	"""
+	import tempfile
+	import urllib.request
+	import zipfile
+
+	from tqdm import tqdm
+
+	from river.core.exceptions import RiverCoreException
+
+	status = stiv_weights_available()
+	if status["available"] and not force:
+		return {**status, "downloaded": False, "path": str(_MODEL_DIR)}
+
+	with tempfile.TemporaryDirectory() as tmp:
+		zip_path = Path(tmp) / "angle.zip"
+		try:
+			with urllib.request.urlopen(url, timeout=60) as resp, open(zip_path, "wb") as out:
+				total = int(resp.headers.get("Content-Length") or 0) or None
+				# Progress goes to stderr: stdout is reserved for the JSON response.
+				with tqdm(total=total, unit="B", unit_scale=True, desc="STIV weights", leave=False, disable=not sys.stderr.isatty()) as bar:
+					while chunk := resp.read(1 << 16):
+						out.write(chunk)
+						bar.update(len(chunk))
+		except OSError as err:
+			raise RiverCoreException(f"Could not download STIV weights from {url}: {err}") from err
+
+		# Error pages can arrive as HTTP 200 with an HTML body.
+		if not zipfile.is_zipfile(zip_path):
+			raise RiverCoreException("Downloaded STIV weights file is not a valid zip.")
+
+		extract_dir = Path(tmp) / "extract"
+		with zipfile.ZipFile(zip_path) as zf:
+			zf.extractall(extract_dir)
+
+		for sub in ("angle", "sign"):
+			if not (extract_dir / sub).is_dir():
+				raise RiverCoreException(f"STIV weights zip has no top-level '{sub}/' folder.")
+		try:
+			for sub in ("angle", "sign"):
+				shutil.copytree(extract_dir / sub, _MODEL_DIR / sub, dirs_exist_ok=True)
+		except PermissionError as err:
+			raise RiverCoreException(f"No write permission for {_MODEL_DIR}: {err}") from err
+
+	status = stiv_weights_available()
+	if not status["available"]:
+		raise RiverCoreException(f"STIV weights incomplete after download: {status['missing']}")
+	return {**status, "downloaded": True, "path": str(_MODEL_DIR)}
 
 
 def load_models():

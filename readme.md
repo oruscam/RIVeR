@@ -134,6 +134,12 @@ STIV and iWave are new and not yet peer-reviewed or formally validated. Feedback
 
 STIV's code is in this repository but its trained weights are not, to keep the repo lean. They are hosted on Zenodo and downloaded automatically during the build (see `.github/scripts/download_stiv_weights.sh`).
 
+From the CLI (installs them where STIV looks for them; `--force` to re-download):
+
+```bash
+river-cli stiv-download-weights
+```
+
 Manual download: https://zenodo.org/records/22050810
 DOI: https://doi.org/10.5281/zenodo.22050810
 
