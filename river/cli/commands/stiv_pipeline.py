@@ -14,7 +14,7 @@ def stiv_status() -> dict:
 	return stiv_weights_available()
 
 
-@click.command(help="Download the STIV model weights from Zenodo into the installed package.")
+@click.command(help="Download the STIV model weights into the installed package.")
 @click.option("--force", is_flag=True, default=False, help="Download again even if the weights are already present.")
 @render_response
 def stiv_download_weights(force: bool) -> dict:

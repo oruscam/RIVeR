@@ -36,8 +36,9 @@ STIV_COLUMNS = [
 ]
 
 _MODEL_DIR = Path(__file__).parent / "stiv_model"
-# Keep in sync with .github/scripts/download_stiv_weights.{sh,ps1}.
-STIV_WEIGHTS_URL = "https://zenodo.org/records/22050810/files/angle.zip?download=1"
+# Bump URL + SHA256 + CI cache key (stiv-weights-vN) together; new folder per version.
+STIV_WEIGHTS_URL = "https://stiv-weights.s3.us-east-2.amazonaws.com/v1/angle.zip"
+STIV_WEIGHTS_SHA256 = "bee7a68a0feff586c4cbb6922ea9607ecc58dcbed58bcfed7288c06dc62eaf20"
 
 _angle_members: Optional[list] = None
 _sign_model = None
@@ -284,12 +285,12 @@ def stiv_weights_available() -> dict:
 	return {"available": not missing, "missing": missing}
 
 
-def download_stiv_weights(force: bool = False, url: str = STIV_WEIGHTS_URL) -> dict:
-	"""Download the STIV weights zip from Zenodo and install it into _MODEL_DIR.
+def download_stiv_weights(force: bool = False, url: str = STIV_WEIGHTS_URL, sha256: str = STIV_WEIGHTS_SHA256) -> dict:
+	"""Download the STIV weights zip, check its SHA256 and install it into _MODEL_DIR.
 
-	Mirrors .github/scripts/download_stiv_weights.sh: the zip holds top-level
-	'angle/' and 'sign/' folders (weights + their metadata JSONs).
+	The zip holds top-level 'angle/' and 'sign/' folders (weights + their metadata JSONs).
 	"""
+	import hashlib
 	import tempfile
 	import urllib.request
 	import zipfile
@@ -304,6 +305,7 @@ def download_stiv_weights(force: bool = False, url: str = STIV_WEIGHTS_URL) -> d
 
 	with tempfile.TemporaryDirectory() as tmp:
 		zip_path = Path(tmp) / "angle.zip"
+		digest = hashlib.sha256()
 		try:
 			with urllib.request.urlopen(url, timeout=60) as resp, open(zip_path, "wb") as out:
 				total = int(resp.headers.get("Content-Length") or 0) or None
@@ -311,13 +313,13 @@ def download_stiv_weights(force: bool = False, url: str = STIV_WEIGHTS_URL) -> d
 				with tqdm(total=total, unit="B", unit_scale=True, desc="STIV weights", leave=False, disable=not sys.stderr.isatty()) as bar:
 					while chunk := resp.read(1 << 16):
 						out.write(chunk)
+						digest.update(chunk)
 						bar.update(len(chunk))
 		except OSError as err:
 			raise RiverCoreException(f"Could not download STIV weights from {url}: {err}") from err
 
-		# Error pages can arrive as HTTP 200 with an HTML body.
-		if not zipfile.is_zipfile(zip_path):
-			raise RiverCoreException("Downloaded STIV weights file is not a valid zip.")
+		if digest.hexdigest() != sha256:
+			raise RiverCoreException(f"STIV weights checksum mismatch: expected {sha256}, got {digest.hexdigest()}.")
 
 		extract_dir = Path(tmp) / "extract"
 		with zipfile.ZipFile(zip_path) as zf:
