@@ -71,7 +71,19 @@ jobs:
           cache-dependency-path: pyproject.toml
       # STIV weights are gitignored; test_stiv_pipeline.py loads them from
       # river/core/stiv_model/ (same script build.yml uses).
-      - run: .github/scripts/download_stiv_weights.sh
+      # Cached so Zenodo (which may 403 runner IPs) is hit only on a miss;
+      # pushes here seed the cache that PR runs on every OS restore.
+      - id: stiv-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Zenodo record id from the URL in download_stiv_weights.{sh,ps1}; bump together.
+          key: stiv-weights-zenodo-22050810
+          enableCrossOsArchive: true
+      - if: steps.stiv-cache.outputs.cache-hit != 'true'
+        run: .github/scripts/download_stiv_weights.sh
       # CPU-only torch first: the default PyPI Linux wheel bundles several GB
       # of CUDA libraries that tests never use (same trick as build.yml).
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu

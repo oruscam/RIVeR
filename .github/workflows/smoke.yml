@@ -65,12 +65,24 @@ jobs:
           echo "PY=$PY" >> "$GITHUB_ENV"
           "$PY" --version
 
+      # Same cache as ci.yml (seeded there on Linux), so macOS never hits Zenodo.
+      - name: Cache STIV weights
+        id: stiv-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Zenodo record id from the URL in download_stiv_weights.{sh,ps1}; bump together.
+          key: stiv-weights-zenodo-22050810
+          enableCrossOsArchive: true
+
       - name: Download STIV weights
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && steps.stiv-cache.outputs.cache-hit != 'true'
         run: .github/scripts/download_stiv_weights.sh
 
       - name: Download STIV weights (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.stiv-cache.outputs.cache-hit != 'true'
         shell: powershell
         run: .github\scripts\download_stiv_weights.ps1
 
