@@ -79,7 +79,8 @@ jobs:
           path: |
             river/core/stiv_model/angle
             river/core/stiv_model/sign
-          key: stiv-weights-${{ hashFiles('.github/scripts/download_stiv_weights.sh') }}
+          # Zenodo record id from the URL in download_stiv_weights.{sh,ps1}; bump together.
+          key: stiv-weights-zenodo-22050810
           enableCrossOsArchive: true
       - if: steps.stiv-cache.outputs.cache-hit != 'true'
         run: .github/scripts/download_stiv_weights.sh
