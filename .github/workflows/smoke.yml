@@ -65,7 +65,7 @@ jobs:
           echo "PY=$PY" >> "$GITHUB_ENV"
           "$PY" --version
 
-      # Same cache as ci.yml (seeded there on Linux), so macOS never hits Zenodo.
+      # Same cache as ci.yml (seeded there on Linux), so S3 is hit only on a miss.
       - name: Cache STIV weights
         id: stiv-cache
         uses: actions/cache@v6
@@ -73,18 +73,13 @@ jobs:
           path: |
             river/core/stiv_model/angle
             river/core/stiv_model/sign
-          # Zenodo record id from the URL in download_stiv_weights.{sh,ps1}; bump together.
-          key: stiv-weights-zenodo-22050810
+          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_model/weights.py); bump together.
+          key: stiv-weights-v1
           enableCrossOsArchive: true
 
       - name: Download STIV weights
-        if: runner.os != 'Windows' && steps.stiv-cache.outputs.cache-hit != 'true'
-        run: .github/scripts/download_stiv_weights.sh
-
-      - name: Download STIV weights (Windows)
-        if: runner.os == 'Windows' && steps.stiv-cache.outputs.cache-hit != 'true'
-        shell: powershell
-        run: .github\scripts\download_stiv_weights.ps1
+        if: steps.stiv-cache.outputs.cache-hit != 'true'
+        run: '"$PY" -m river.core.stiv_model.weights'
 
       - name: Install dependencies and RIVeR CLI (as build.yml)
         run: |
