@@ -212,7 +212,26 @@ jobs:
           # the build-linux job). PowerShell does not stop on a native
           # non-zero exit, so check it by hand.
           Push-Location ..\..
-          .\gui\river-cli\python\python.exe -m river.cli stiv-download-weights | .\gui\river-cli\python\python.exe -c "import json,sys; r=json.load(sys.stdin); print(r['data']); sys.exit(r['error'].get('message') or 0)"
+          # DIAGNOSTIC (temporary): the CLI dies silently here on Windows.
+          # Start-Process keeps stderr out of PowerShell's error stream;
+          # faulthandler dumps a traceback on native crashes.
+          $py = (Resolve-Path gui\river-cli\python\python.exe).Path
+          $root = (Get-Location).Path
+          # $pyArgs is one string: PS 5.1 Start-Process joins arrays unquoted.
+          function Invoke-Diag([string]$name, [string]$pyArgs) {
+            $out = Join-Path $root "$name.out.txt"
+            $err = Join-Path $root "$name.err.txt"
+            $p = Start-Process -FilePath $py -ArgumentList "-X faulthandler $pyArgs" -WorkingDirectory $root -RedirectStandardOutput $out -RedirectStandardError $err -NoNewWindow -Wait -PassThru
+            Write-Host ("=== {0}: exit code {1} (0x{1:X8})" -f $name, $p.ExitCode)
+            Write-Host "--- stdout ---"; Get-Content $out | Out-Host
+            Write-Host "--- stderr ---"; Get-Content $err | Out-Host
+            return $p.ExitCode
+          }
+          # Import only: tells a startup crash from a download crash.
+          $null = Invoke-Diag "stiv_import" '-c "import river.cli.__main__; print(1)"'
+          $code = Invoke-Diag "stiv_download" "-m river.cli stiv-download-weights"
+          if ($code -ne 0) { exit 1 }
+          & $py -c "import json; r=json.load(open('stiv_download.out.txt')); print(r['data']); raise SystemExit(r['error'].get('message') or 0)"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Pop-Location
 
