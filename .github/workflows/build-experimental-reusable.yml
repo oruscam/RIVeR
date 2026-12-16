@@ -46,8 +46,16 @@ jobs:
           # Rename the extracted cpython folder to 'python'
           mv cpython-3.12.1-linux-x86_64-gnu python
 
-      - name: 5. Download STIV weights
-        run: .github/scripts/download_stiv_weights.sh
+      # Same cache as ci.yml/smoke.yml; on a hit the download below is a no-op.
+      - name: Cache STIV weights
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_pipeline.py); bump together.
+          key: stiv-weights-v1
+          enableCrossOsArchive: true
 
       - name: 6. Install dependencies and RIVeR CLI
         run: |
@@ -67,9 +75,15 @@ jobs:
           # 2. Install dependencies from requirements.txt
           ./python/bin/python -m pip install -r ../../requirements.txt --break-system-packages
 
-          # 3. Install local package (uses pyproject.toml). Must run AFTER the
-          # STIV weights download above: setuptools only bundles the data
-          # files (see [tool.setuptools.package-data] in pyproject.toml) that
+          # 3. Download STIV weights into the source tree with the CLI (run
+          # from the repo root so it imports the checkout). The CLI always
+          # exits 0, so the JSON is checked to fail the step on error.
+          (cd ../.. && gui/river-cli/python/bin/python -m river.cli stiv-download-weights \
+            | gui/river-cli/python/bin/python -c "import json,sys; r=json.load(sys.stdin); print(r['data']); sys.exit(r['error'].get('message') or 0)")
+
+          # 4. Install local package (uses pyproject.toml). Must run AFTER the
+          # STIV weights download: setuptools only bundles the data files
+          # (see [tool.setuptools.package-data] in pyproject.toml) that
           # exist in river/core/stiv_model/ at install time.
           ./python/bin/python -m pip install --break-system-packages ../../
 
@@ -104,9 +118,9 @@ jobs:
             https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-linux64-gpl-9.0.tar.xz
 
           # Some failure modes (maintenance pages, rate limiting) come back
-          # as a 200 with an HTML body rather than a real HTTP error (see
-          # download_stiv_weights.sh) — confirm the payload is actually a
-          # valid xz archive before trusting it.
+          # as a 200 with an HTML body rather than a real HTTP error —
+          # confirm the payload is actually a valid xz archive before
+          # trusting it.
           if ! xz -t ffmpeg-linux.tar.xz 2>/dev/null; then
             echo "::error::Downloaded ffmpeg archive is not a valid xz file (likely an HTML error page). First 300 bytes:"
             head -c 300 ffmpeg-linux.tar.xz
@@ -186,9 +200,16 @@ jobs:
               Get-ChildItem  # Esto nos va a mostrar en el log qué hay realmente ahí
               exit 1
           }
-      - name: 5. Download STIV weights
-        shell: powershell
-        run: .github\scripts\download_stiv_weights.ps1
+      # Same cache as ci.yml/smoke.yml; on a hit the download below is a no-op.
+      - name: Cache STIV weights
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_pipeline.py); bump together.
+          key: stiv-weights-v1
+          enableCrossOsArchive: true
 
       - name: 6. Install dependencies and RIVeR CLI
         shell: powershell
@@ -204,9 +225,17 @@ jobs:
           # 2. Install dependencies from requirements.txt
           .\python\python.exe -m pip install -r ..\..\requirements.txt --break-system-packages
 
-          # 3. Install local package (uses pyproject.toml). Must run AFTER the
-          # STIV weights download above: setuptools only bundles the data
-          # files (see [tool.setuptools.package-data] in pyproject.toml) that
+          # 3. Download STIV weights into the source tree with the CLI (see
+          # the build-linux job). PowerShell does not stop on a native
+          # non-zero exit, so check it by hand.
+          Push-Location ..\..
+          .\gui\river-cli\python\python.exe -m river.cli stiv-download-weights | .\gui\river-cli\python\python.exe -c "import json,sys; r=json.load(sys.stdin); print(r['data']); sys.exit(r['error'].get('message') or 0)"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Pop-Location
+
+          # 4. Install local package (uses pyproject.toml). Must run AFTER the
+          # STIV weights download: setuptools only bundles the data files
+          # (see [tool.setuptools.package-data] in pyproject.toml) that
           # exist in river/core/stiv_model/ at install time.
           .\python\python.exe -m pip install ..\.. --break-system-packages
 
@@ -326,16 +355,25 @@ jobs:
           echo "Verificación de portabilidad:"
           ls -la python/bin/python3
 
-      - name: 5. Download STIV weights
-        run: .github/scripts/download_stiv_weights.sh
+      # Same cache as ci.yml/smoke.yml; on a hit the download below is a no-op.
+      - name: Cache STIV weights
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_pipeline.py); bump together.
+          key: stiv-weights-v1
+          enableCrossOsArchive: true
 
       - name: 6. Install dependencies and RIVeR CLI
         run: |
           cd gui/river-cli
           # En Mac el ejecutable está en bin/python
-          # (must run AFTER the STIV weights download above — see the Linux
-          # job's equivalent step for why)
           ./python/bin/python -m pip install --break-system-packages -r ../../requirements.txt
+          # STIV weights before the package install (see the Linux job).
+          (cd ../.. && gui/river-cli/python/bin/python -m river.cli stiv-download-weights \
+            | gui/river-cli/python/bin/python -c "import json,sys; r=json.load(sys.stdin); print(r['data']); sys.exit(r['error'].get('message') or 0)")
           ./python/bin/python -m pip install --break-system-packages ../../
 
       - name: 7. Install GUI dependencies (Yarn)
