@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Callable, Optional
@@ -13,7 +14,6 @@ import numpy as np
 
 import river.core.coordinate_transform as ct
 from river.core.image_preprocessing import BACKGROUND_FILENAME
-from river.core.stiv_model.weights import WeightsError, download_weights, weights_status
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -36,6 +36,9 @@ STIV_COLUMNS = [
 ]
 
 _MODEL_DIR = Path(__file__).parent / "stiv_model"
+# Bump URL + SHA256 + CI cache key (stiv-weights-vN) together; new folder per version.
+STIV_WEIGHTS_URL = "https://stiv-weights.s3.us-east-2.amazonaws.com/v1/angle.zip"
+STIV_WEIGHTS_SHA256 = "bee7a68a0feff586c4cbb6922ea9607ecc58dcbed58bcfed7288c06dc62eaf20"
 
 _angle_members: Optional[list] = None
 _sign_model = None
@@ -272,17 +275,69 @@ def stiv_weights_available() -> dict:
 	page load) so STIV can be greyed out instead of failing at runtime when the
 	weights haven't been downloaded (see river/README.md's STIV weights section).
 	"""
-	return weights_status(_MODEL_DIR)
+	required = [
+		_MODEL_DIR / "angle" / "seed1" / "best_model.pth",
+		_MODEL_DIR / "angle" / "seed2" / "best_model.pth",
+		_MODEL_DIR / "angle" / "seed3" / "best_model.pth",
+		_MODEL_DIR / "sign" / "sign_model.pth",
+	]
+	missing = [str(p) for p in required if not p.is_file()]
+	return {"available": not missing, "missing": missing}
 
 
-def download_stiv_weights(force: bool = False) -> dict:
-	"""Download the STIV weights and install them into _MODEL_DIR."""
+def download_stiv_weights(force: bool = False, url: str = STIV_WEIGHTS_URL, sha256: str = STIV_WEIGHTS_SHA256) -> dict:
+	"""Download the STIV weights zip, check its SHA256 and install it into _MODEL_DIR.
+
+	The zip holds top-level 'angle/' and 'sign/' folders (weights + their metadata JSONs).
+	"""
+	import hashlib
+	import tempfile
+	import urllib.request
+	import zipfile
+
+	from tqdm import tqdm
+
 	from river.core.exceptions import RiverCoreException
 
-	try:
-		return download_weights(_MODEL_DIR, force=force)
-	except WeightsError as err:
-		raise RiverCoreException(str(err)) from err
+	status = stiv_weights_available()
+	if status["available"] and not force:
+		return {**status, "downloaded": False, "path": str(_MODEL_DIR)}
+
+	with tempfile.TemporaryDirectory() as tmp:
+		zip_path = Path(tmp) / "angle.zip"
+		digest = hashlib.sha256()
+		try:
+			with urllib.request.urlopen(url, timeout=60) as resp, open(zip_path, "wb") as out:
+				total = int(resp.headers.get("Content-Length") or 0) or None
+				# Progress goes to stderr: stdout is reserved for the JSON response.
+				with tqdm(total=total, unit="B", unit_scale=True, desc="STIV weights", leave=False, disable=not sys.stderr.isatty()) as bar:
+					while chunk := resp.read(1 << 16):
+						out.write(chunk)
+						digest.update(chunk)
+						bar.update(len(chunk))
+		except OSError as err:
+			raise RiverCoreException(f"Could not download STIV weights from {url}: {err}") from err
+
+		if digest.hexdigest() != sha256:
+			raise RiverCoreException(f"STIV weights checksum mismatch: expected {sha256}, got {digest.hexdigest()}.")
+
+		extract_dir = Path(tmp) / "extract"
+		with zipfile.ZipFile(zip_path) as zf:
+			zf.extractall(extract_dir)
+
+		for sub in ("angle", "sign"):
+			if not (extract_dir / sub).is_dir():
+				raise RiverCoreException(f"STIV weights zip has no top-level '{sub}/' folder.")
+		try:
+			for sub in ("angle", "sign"):
+				shutil.copytree(extract_dir / sub, _MODEL_DIR / sub, dirs_exist_ok=True)
+		except PermissionError as err:
+			raise RiverCoreException(f"No write permission for {_MODEL_DIR}: {err}") from err
+
+	status = stiv_weights_available()
+	if not status["available"]:
+		raise RiverCoreException(f"STIV weights incomplete after download: {status['missing']}")
+	return {**status, "downloaded": True, "path": str(_MODEL_DIR)}
 
 
 def load_models():

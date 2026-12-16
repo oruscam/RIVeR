@@ -207,8 +207,8 @@ snapshots/
 .worktrees/
 .license-audit/
 
-# STIV model weights — downloaded from S3 (see river/core/stiv_model/weights.py
-# and readme.md), not committed. Research/non-commercial licence, separate
+# STIV model weights — downloaded from S3 (`river-cli stiv-download-weights`,
+# see readme.md), not committed. Research/non-commercial licence, separate
 # from RIVeR's own AGPLv3 — see the Zenodo record.
 river/core/stiv_model/angle/*/best_model.pth
 river/core/stiv_model/sign/sign_model.pth

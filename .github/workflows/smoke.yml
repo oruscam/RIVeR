@@ -65,21 +65,16 @@ jobs:
           echo "PY=$PY" >> "$GITHUB_ENV"
           "$PY" --version
 
-      # Same cache as ci.yml (seeded there on Linux), so S3 is hit only on a miss.
+      # Same cache as ci.yml (seeded there on Linux); on a hit the download is a no-op.
       - name: Cache STIV weights
-        id: stiv-cache
         uses: actions/cache@v6
         with:
           path: |
             river/core/stiv_model/angle
             river/core/stiv_model/sign
-          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_model/weights.py); bump together.
+          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_pipeline.py); bump together.
           key: stiv-weights-v1
           enableCrossOsArchive: true
-
-      - name: Download STIV weights
-        if: steps.stiv-cache.outputs.cache-hit != 'true'
-        run: '"$PY" -m river.core.stiv_model.weights'
 
       - name: Install dependencies and RIVeR CLI (as build.yml)
         run: |
@@ -88,6 +83,9 @@ jobs:
             "$PY" -m pip install --break-system-packages torch --index-url https://download.pytorch.org/whl/cpu
           fi
           "$PY" -m pip install --break-system-packages -r requirements.txt
+          # STIV weights into the checkout before the package install (see
+          # build.yml); the CLI always exits 0, so check its JSON.
+          "$PY" -m river.cli stiv-download-weights | "$PY" -c "import json,sys; r=json.load(sys.stdin); print(r['data']); sys.exit(r['error'].get('message') or 0)"
           "$PY" -m pip install --break-system-packages .
           "$PY" -m pip install --break-system-packages pytest pytest-timeout
 

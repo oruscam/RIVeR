@@ -132,7 +132,7 @@ STIV and iWave are new and not yet peer-reviewed or formally validated. Feedback
 
 ### STIV model weights
 
-STIV's code is in this repository but its trained weights are not, to keep the repo lean. They are downloaded automatically during the build from a public S3 mirror and checked against a SHA256 (see `river/core/stiv_model/weights.py`). The Zenodo record below is the citable archive.
+STIV's code is in this repository but its trained weights are not, to keep the repo lean. They are downloaded automatically during the build from a public S3 mirror and checked against a SHA256 (see `river/core/stiv_pipeline.py`). The Zenodo record below is the citable archive.
 
 From the CLI (installs them where STIV looks for them; `--force` to re-download):
 

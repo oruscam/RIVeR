@@ -72,19 +72,19 @@ jobs:
       # STIV weights are gitignored; test_stiv_pipeline.py loads them from
       # river/core/stiv_model/. Cached so S3 is hit only on a miss;
       # pushes here seed the cache that PR runs on every OS restore.
-      - id: stiv-cache
-        uses: actions/cache@v6
+      - uses: actions/cache@v6
         with:
           path: |
             river/core/stiv_model/angle
             river/core/stiv_model/sign
-          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_model/weights.py); bump together.
+          # Version folder in STIV_WEIGHTS_URL (river/core/stiv_pipeline.py); bump together.
           key: stiv-weights-v1
           enableCrossOsArchive: true
-      - if: steps.stiv-cache.outputs.cache-hit != 'true'
-        run: python -m river.core.stiv_model.weights
       # CPU-only torch first: the default PyPI Linux wheel bundles several GB
       # of CUDA libraries that tests never use (same trick as build.yml).
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[dev]"
+      # Editable install: lands in the checkout. No-op on a cache hit; the CLI
+      # always exits 0, so the JSON is checked to fail the step on error.
+      - run: river-cli stiv-download-weights | python -c "import json,sys; r=json.load(sys.stdin); print(r['data']); sys.exit(r['error'].get('message') or 0)"
       - run: pytest
