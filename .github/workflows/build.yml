@@ -35,7 +35,20 @@ jobs:
           # Rename the extracted cpython folder to 'python'
           mv cpython-3.12.1-linux-x86_64-gnu python
 
+      # Same cache as ci.yml/smoke.yml: Zenodo may 403 runner IPs, so it is hit only on a miss.
+      - name: Cache STIV weights
+        id: stiv-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Zenodo record id from the URL in download_stiv_weights.{sh,ps1}; bump together.
+          key: stiv-weights-zenodo-22050810
+          enableCrossOsArchive: true
+
       - name: 5. Download STIV weights
+        if: steps.stiv-cache.outputs.cache-hit != 'true'
         run: .github/scripts/download_stiv_weights.sh
 
       - name: 6. Install dependencies and RIVeR CLI
@@ -169,7 +182,20 @@ jobs:
               Get-ChildItem  # Esto nos va a mostrar en el log qué hay realmente ahí
               exit 1
           }
+      # Same cache as ci.yml/smoke.yml: Zenodo may 403 runner IPs, so it is hit only on a miss.
+      - name: Cache STIV weights
+        id: stiv-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Zenodo record id from the URL in download_stiv_weights.{sh,ps1}; bump together.
+          key: stiv-weights-zenodo-22050810
+          enableCrossOsArchive: true
+
       - name: 5. Download STIV weights
+        if: steps.stiv-cache.outputs.cache-hit != 'true'
         shell: powershell
         run: .github\scripts\download_stiv_weights.ps1
 
@@ -306,7 +332,20 @@ jobs:
           echo "Verificación de portabilidad:"
           ls -la python/bin/python3
 
+      # Same cache as ci.yml/smoke.yml: Zenodo may 403 runner IPs, so it is hit only on a miss.
+      - name: Cache STIV weights
+        id: stiv-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            river/core/stiv_model/angle
+            river/core/stiv_model/sign
+          # Zenodo record id from the URL in download_stiv_weights.{sh,ps1}; bump together.
+          key: stiv-weights-zenodo-22050810
+          enableCrossOsArchive: true
+
       - name: 5. Download STIV weights
+        if: steps.stiv-cache.outputs.cache-hit != 'true'
         run: .github/scripts/download_stiv_weights.sh
 
       - name: 6. Install dependencies and RIVeR CLI
