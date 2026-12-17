@@ -226,11 +226,13 @@ jobs:
           .\python\python.exe -m pip install -r ..\..\requirements.txt --break-system-packages
 
           # 3. Download STIV weights into the source tree with the CLI (see
-          # the build-linux job). PowerShell does not stop on a native
-          # non-zero exit, so check it by hand.
+          # the build-linux job). No pipe: Windows PowerShell 5.1 loses the
+          # CLI's JSON between two native commands, so check the files instead.
           Push-Location ..\..
-          .\gui\river-cli\python\python.exe -m river.cli stiv-download-weights | .\gui\river-cli\python\python.exe -c "import json,sys; r=json.load(sys.stdin); print(r['data']); sys.exit(r['error'].get('message') or 0)"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          .\gui\river-cli\python\python.exe -m river.cli stiv-download-weights
+          foreach ($w in "angle\seed1\best_model.pth", "angle\seed2\best_model.pth", "angle\seed3\best_model.pth", "sign\sign_model.pth") {
+            if (-not (Test-Path "river\core\stiv_model\$w")) { Write-Host "Missing STIV weight: $w"; exit 1 }
+          }
           Pop-Location
 
           # 4. Install local package (uses pyproject.toml). Must run AFTER the
