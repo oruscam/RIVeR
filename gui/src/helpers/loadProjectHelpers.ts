@@ -396,6 +396,7 @@ const onLoadProcessingForm = (values: ProcessingValues, dispatch: any, updateFor
       // toggles uncontrolled.
       stiv: stiv ?? true,
       iwave: iwave ?? true,
+      // Not the slice default: projects saved before this field existed were analyzed with it on.
       maskAuto: mask_auto ?? true,
       // Missing, null or corrupt -> automatic; a malformed value must never reach the CLI.
       iwaveManual: fromSettingsIwaveManual(iwave_manual),

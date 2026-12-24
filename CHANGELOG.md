@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- New "Ignore Static Background" toggle in LSPIV advanced settings (on by default). Turning it off avoids flat, overestimated velocities when the water barely moves between frames (#255)
+- New "Ignore Static Background" toggle in LSPIV advanced settings (off by default). Turning it on overestimates velocities when the water moves less than about 3 px between frames. Until now it was always on, and projects from earlier versions keep it on (#255)
 - Results warns when the water moves less than 2 px between frames with "Ignore Static Background" on (#255)
 
 ### Fixed
@@ -30,9 +30,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `analyze-all` accepts `--mask-auto/--no-mask-auto` (#255)
 
+### Changed
+
+- `mask_auto` is now off by default in `analyze-all`, `piv-test` and `piv-analyze`
+
 ### Fixed
 
 - PIV no longer stalls on machines with many cores: the CLI limits OpenBLAS to one thread per process (set OPENBLAS_NUM_THREADS to override) (#245)
+- PIV displacements no longer jump to exact half pixels (0.5, 1.5, 2.5 px) on soft or low-contrast texture. The correlation was rounded to 8 bits before locating its peak (since 3.2.0)
+- Analize no longer stops when a correlation peak falls on the border of the window, which could happen with "Ignore Static Background" off
+- PIV results change because of these fixes. Reprocess a project to update its results
 
 
 # [3.8.5] - 2026-11-26

@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
-from river.core.piv_fftmulti import normalize_to_uint8, piv_fftmulti, subpixgauss
+from river.core.piv_fftmulti import normalize_correlation, piv_fftmulti, subpixgauss
 
 IMAGE_SHAPE = (192, 320)
 SHIFT_X = 3
@@ -20,7 +20,7 @@ def _dim_speckle_image() -> np.ndarray:
 	return cv2.GaussianBlur(speckles, (5, 5), 1).astype(np.uint8)
 
 
-def _run_piv(image_1: np.ndarray, image_2: np.ndarray) -> tuple:
+def _run_piv(image_1: np.ndarray, image_2: np.ndarray, mask_auto: bool = True) -> tuple:
 	height, width = image_1.shape
 	return piv_fftmulti(
 		image_1,
@@ -29,24 +29,25 @@ def _run_piv(image_1: np.ndarray, image_2: np.ndarray) -> tuple:
 		bbox=[0, 0, width, height],
 		interrogation_area_1=64,
 		interrogation_area_2=32,
+		mask_auto=mask_auto,
 		standard_filter=False,
 		median_test_filter=False,
 	)
 
 
 @pytest.mark.parametrize("correlation_range", [1e1, 1e3, 1e5, 1e9])
-def test_normalize_to_uint8_puts_every_window_peak_at_255(correlation_range):
+def test_normalize_correlation_puts_every_window_peak_at_255(correlation_range):
 	correlation = np.random.default_rng(0).random((32, 32, 200)) * correlation_range
 
-	normalized = normalize_to_uint8(correlation)
+	normalized = normalize_correlation(correlation)
 
 	assert np.all(normalized.max(axis=(0, 1)) == 255)
 
 
-def test_normalize_to_uint8_keeps_a_flat_window_at_zero():
+def test_normalize_correlation_keeps_a_flat_window_at_zero():
 	correlation = np.full((32, 32, 2), 7.0)
 
-	normalized = normalize_to_uint8(correlation)
+	normalized = normalize_correlation(correlation)
 
 	assert np.all(normalized == 0)
 
@@ -98,3 +99,42 @@ def test_piv_keeps_displacement_in_place_next_to_a_blank_area():
 	textured = xtable > 200
 	np.testing.assert_allclose(utable[textured], SHIFT_X, atol=0.3)
 	np.testing.assert_allclose(vtable[textured], SHIFT_Y, atol=0.3)
+
+
+def _soft_texture_pair(shift: float, contrast: float) -> tuple:
+	"""Soft, low-contrast texture on a grey background, moved by a known sub-pixel distance."""
+	rng = np.random.default_rng(1)
+	height, width = IMAGE_SHAPE
+	fy, fx = np.fft.fftfreq(height)[:, None], np.fft.rfftfreq(width)[None]
+	spectrum = np.fft.rfft2(rng.standard_normal(IMAGE_SHAPE)) * np.exp(-2 * (np.pi * 2) ** 2 * (fx ** 2 + fy ** 2))
+	still = np.fft.irfft2(spectrum, IMAGE_SHAPE)
+	moved = np.fft.irfft2(spectrum * np.exp(-2j * np.pi * fx * shift), IMAGE_SHAPE)
+	return tuple(
+		np.clip(120 + image / still.std() * contrast + 1.5 * rng.standard_normal(IMAGE_SHAPE), 0, 255).astype(np.uint8)
+		for image in (still, moved)
+	)
+
+
+@pytest.mark.parametrize("mask_auto", [True, False])
+@pytest.mark.parametrize("shift", [2.3, 3.3, 4.7, 5.4])
+def test_piv_does_not_round_the_displacement(shift, mask_auto):
+	_, _, utable, _, _, _ = _run_piv(*_soft_texture_pair(shift, contrast=12), mask_auto=mask_auto)
+
+	assert np.median(utable) == pytest.approx(shift, abs=0.1)
+
+
+@pytest.mark.parametrize("shift", [-1.0, -0.3, 0.1, 0.3, 0.7, 1.0])
+def test_piv_measures_small_displacements_without_mask_auto(shift):
+	_, _, utable, _, _, _ = _run_piv(*_soft_texture_pair(shift, contrast=12), mask_auto=False)
+
+	assert np.median(utable) == pytest.approx(shift, abs=0.1)
+
+
+@pytest.mark.parametrize("row, column", [(5, 1), (5, 32), (1, 5), (32, 5)])
+def test_subpixgauss_leaves_out_a_peak_on_the_border(row, column):
+	correlation = np.ones((32, 32, 1))
+	correlation[row - 1, column - 1, 0] = 255
+
+	vector = subpixgauss(correlation, 16, np.array([column]), np.array([row]), np.array([1]), 1.0)
+
+	assert np.all(vector == 0)
