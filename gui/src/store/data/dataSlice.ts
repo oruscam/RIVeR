@@ -9,7 +9,7 @@ const defaultFormProcessing = {
   heightRoi: 0,
   iwave: true,
   iwaveManual: null,
-  maskAuto: true,
+  maskAuto: false,
   medianTestEpsilon: 0.02,
   medianTestFiltering: true,
   medianTestThreshold: 2,

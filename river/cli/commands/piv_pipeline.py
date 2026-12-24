@@ -41,8 +41,8 @@ from river.core.piv_pipeline import run_analyze_all, run_test
 @click.option(
 	"--mask-auto/--no-mask-auto",
 	" /-ma",
-	default=True,
-	help="Whether to automatically apply a mask.",
+	default=False,
+	help="Whether to suppress the zero-displacement correlation peak.",
 )
 @click.option(
 	"--multipass/--no-multipass", " /-mp", default=True, help="Whether to use multiple passes."
@@ -179,8 +179,8 @@ def piv_test(
 @click.option(
 	"--mask-auto/--no-mask-auto",
 	" /-ma",
-	default=True,
-	help="Whether to automatically apply a mask.",
+	default=False,
+	help="Whether to suppress the zero-displacement correlation peak.",
 )
 @click.option(
 	"--multipass/--no-multipass", " /-mp", default=True, help="Whether to use multiple passes."

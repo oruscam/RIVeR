@@ -35,7 +35,7 @@ def piv_fftmulti(
 		bbox: tuple,
 		interrogation_area_1: int,
 		interrogation_area_2: Optional[int] = None,
-		mask_auto: bool = True,
+		mask_auto: bool = False,
 		multipass: bool = True,
 		standard_filter: bool = True,
 		standard_threshold: float = 4,
@@ -64,7 +64,8 @@ def piv_fftmulti(
 	interrogation_area_2 : int, optional
 		The size of the second interrogation area.
 	mask_auto : bool, optional
-		Whether to automatically apply a mask. Default is True.
+		Whether to suppress the zero-displacement peak, to ignore a static background. It overestimates
+		displacements below about 3 px. Default is False.
 	multipass : bool, optional
 		Whether to use multiple passes. Default is True.
 	standard_filter : bool, optional
@@ -128,7 +129,7 @@ def piv_fftmulti(
 		result_conv = apply_gaussian_filter(result_conv, half_ia, subpixoffset)
 
 	# Normalize the convolution results to a range of [0, 255]
-	result_conv = normalize_to_uint8(result_conv)
+	result_conv = normalize_correlation(result_conv)
 
 	# Process the convolution results to obtain displacement vectors
 	typevector = np.ones((numelementsy, numelementsx))
@@ -221,7 +222,7 @@ def piv_fftmulti(
 		result_conv = limit_peak_search_area(result_conv, half_ia, subpixoffset)
 
 	# Normalize the convolution results to a range of [0, 255]
-	result_conv = normalize_to_uint8(result_conv)
+	result_conv = normalize_correlation(result_conv)
 
 	# Process the convolution results to obtain displacement vectors
 	typevector = np.ones((numelementsy, numelementsx))
@@ -680,7 +681,7 @@ def limit_peak_search_area(result_conv: np.ndarray, half_ia: int, subpixoffset: 
 	return result_conv
 
 
-def normalize_to_uint8(result_conv: np.ndarray) -> np.ndarray:
+def normalize_correlation(result_conv: np.ndarray) -> np.ndarray:
 	"""
 	Normalize the values in result_conv to a range of [0, 255] for each slice along the third dimension.
 
@@ -705,7 +706,9 @@ def normalize_to_uint8(result_conv: np.ndarray) -> np.ndarray:
 	# Normalize and scale
 	normalized = ((result_conv - minres) / deltares) * 255
 
-	return normalized.astype(np.uint8)
+	# Keep the decimals: rounding to 8 bits makes neighbouring pixels tie at 255, and the
+	# three-point fit then returns exactly half a pixel (0.5, 1.5, 2.5 px).
+	return normalized
 
 
 def subpixgauss(
@@ -752,6 +755,8 @@ def subpixgauss(
 	try:
 		# Create mask for valid values (not -1)
 		valid_mask = (x1 != -1) & (y1 != -1) & (z1 != -1)
+		# A peak on the border has no neighbour on one side, so it cannot be fitted
+		valid_mask &= (x1 > 1) & (x1 < dims[1]) & (y1 > 1) & (y1 < dims[0])
 		# Place each vector by its window number (1-based z1), not by its position in the list:
 		# windows without a peak are absent from x1/y1/z1, which would shift every later vector.
 		valid_indices = z1[valid_mask].astype(int) - 1
