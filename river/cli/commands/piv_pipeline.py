@@ -39,23 +39,17 @@ from river.core.piv_pipeline import run_analyze_all, run_test
 	"-i2", "--interrogation-area-2", type=int, default=None, help="The size of the second interrogation area."
 )
 @click.option(
-	"-ma",
-	"--no-mask-auto",
-	"mask_auto",
-	type=bool,
-	is_flag=True,
+	"--mask-auto/--no-mask-auto",
+	" /-ma",
 	default=True,
 	help="Whether to automatically apply a mask.",
 )
 @click.option(
-	"-mp", "--no-multipass", "multipass", type=bool, is_flag=True, default=True, help="Whether to use multiple passes."
+	"--multipass/--no-multipass", " /-mp", default=True, help="Whether to use multiple passes."
 )
 @click.option(
-	"-sf",
-	"--no-standard-filter",
-	"standard_filter",
-	type=bool,
-	is_flag=True,
+	"--standard-filter/--no-standard-filter",
+	" /-sf",
 	default=True,
 	help="Whether to apply standard deviation filtering.",
 )
@@ -68,11 +62,8 @@ from river.core.piv_pipeline import run_analyze_all, run_test
 	help="The threshold for standard deviation filtering.",
 )
 @click.option(
-	"-mf",
-	"--no-median-test-filter",
-	"median_test_filter",
-	type=bool,
-	is_flag=True,
+	"--median-test-filter/--no-median-test-filter",
+	" /-mf",
 	default=True,
 	help="Whether to apply median test filtering.",
 )
@@ -84,20 +75,14 @@ from river.core.piv_pipeline import run_analyze_all, run_test
 )
 @click.option("-s", "--step", type=int, default=None, help="The step size for grid calculations.")
 @click.option(
-	"-fg",
-	"--no-filter-grayscale",
-	"filter_grayscale",
-	type=bool,
-	is_flag=True,
+	"--filter-grayscale/--no-filter-grayscale",
+	" /-fg",
 	default=True,
 	help="Whether to convert images to grayscale.",
 )
 @click.option(
-	"-fc",
-	"--no-filter-clahe",
-	"filter_clahe",
-	type=bool,
-	is_flag=True,
+	"--filter-clahe/--no-filter-clahe",
+	" /-fc",
 	default=True,
 	help="Whether to apply CLAHE filtering.",
 )
@@ -192,23 +177,17 @@ def piv_test(
 	"-i2", "--interrogation-area-2", type=int, default=None, help="The size of the second interrogation area."
 )
 @click.option(
-	"-ma",
-	"--no-mask-auto",
-	"mask_auto",
-	type=bool,
-	is_flag=True,
+	"--mask-auto/--no-mask-auto",
+	" /-ma",
 	default=True,
 	help="Whether to automatically apply a mask.",
 )
 @click.option(
-	"-mp", "--no-multipass", "multipass", type=bool, is_flag=True, default=True, help="Whether to use multiple passes."
+	"--multipass/--no-multipass", " /-mp", default=True, help="Whether to use multiple passes."
 )
 @click.option(
-	"-sf",
-	"--no-standard-filter",
-	"standard_filter",
-	type=bool,
-	is_flag=True,
+	"--standard-filter/--no-standard-filter",
+	" /-sf",
 	default=True,
 	help="Whether to apply standard deviation filtering.",
 )
@@ -221,11 +200,8 @@ def piv_test(
 	help="The threshold for standard deviation filtering.",
 )
 @click.option(
-	"-mf",
-	"--no-median-test-filter",
-	"median_test_filter",
-	type=bool,
-	is_flag=True,
+	"--median-test-filter/--no-median-test-filter",
+	" /-mf",
 	default=True,
 	help="Whether to apply median test filtering.",
 )
@@ -237,20 +213,14 @@ def piv_test(
 )
 @click.option("-s", "--step", type=int, default=None, help="The step size for grid calculations.")
 @click.option(
-	"-fg",
-	"--no-filter-grayscale",
-	"filter_grayscale",
-	type=bool,
-	is_flag=True,
+	"--filter-grayscale/--no-filter-grayscale",
+	" /-fg",
 	default=True,
 	help="Whether to convert images to grayscale.",
 )
 @click.option(
-	"-fc",
-	"--no-filter-clahe",
-	"filter_clahe",
-	type=bool,
-	is_flag=True,
+	"--filter-clahe/--no-filter-clahe",
+	" /-fc",
 	default=True,
 	help="Whether to apply CLAHE filtering.",
 )
