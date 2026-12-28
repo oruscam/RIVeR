@@ -41,7 +41,8 @@ export const test = base.extend<{ river: River }>({
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: undefined,
-        VITE_DEV_SERVER_URL: `http://localhost:${E2E_PORT}`,
+        // RIVER_E2E_BUILD=1 opens the production build (dist/) instead of the dev server.
+        VITE_DEV_SERVER_URL: process.env.RIVER_E2E_BUILD ? undefined : `http://localhost:${E2E_PORT}`,
       } as Record<string, string>,
     });
     const page = await app.firstWindow();

@@ -27,10 +27,11 @@ are read from the reference run's `settings.json`; they are not hardcoded.
 |---|---|---|
 | oblique | `oblique/P1060716.mp4` | `P1060716/20261022T1223` |
 | uav | `uav/Yanuncay_CS1.mp4` | `Yanuncay_CS1/20261022T1222` |
-| 3d | `3d/JUNCAL20260108T1440.mp4` | `JUNCAL20260108T1440/20261022T1226` |
+| 3d | `3d/JUNCAL/JUNCAL20260108T1440.mp4` | `JUNCAL20260108T1440/20261228T0956` |
 
 They were processed with PIV, STIV and iWave and OpenCV 5.0 (the version pinned in
-`pyproject.toml`), and are the same runs packed in the CI bundle.
+`pyproject.toml`), and are the same runs packed in the CI bundle
+(except 3d: `river-test-data-v3` still has the previous one, `20261022T1226`).
 
 **Do not delete or move those reference folders**: they are the "expected value". To
 update a reference on purpose, point `DATASETS` in `helpers.py` to a new run.

@@ -14,10 +14,12 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]],
   outputDir: 'e2e-results',
   use: { trace: 'retain-on-failure', screenshot: 'only-on-failure' },
-  webServer: {
-    command: `npx vite --config vite.e2e.config.ts --port ${E2E_PORT} --strictPort`,
-    url: `http://localhost:${E2E_PORT}`,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  webServer: process.env.RIVER_E2E_BUILD
+    ? undefined
+    : {
+        command: `npx vite --config vite.e2e.config.ts --port ${E2E_PORT} --strictPort`,
+        url: `http://localhost:${E2E_PORT}`,
+        reuseExistingServer: true,
+        timeout: 120_000,
+      },
 });

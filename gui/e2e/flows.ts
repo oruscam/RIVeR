@@ -72,10 +72,54 @@ export const dragOnCanvas = async (
   await page.waitForTimeout(300);
 };
 
-export const setField = async (page: Page, id: string, value: number | string) => {
-  const input = page.locator('#' + id);
-  await input.fill(String(value));
-  await input.blur();
+/**
+ * Types values and checks they stay. After a draw or a level change the app recomputes the
+ * section asynchronously and can overwrite a value typed meanwhile, so retry until all hold.
+ */
+export const setFields = async (page: Page, values: Record<string, number>) => {
+  await expect(async () => {
+    for (const [id, value] of Object.entries(values)) {
+      await page.locator('#' + id).fill(String(value));
+      await page.locator('#' + id).blur();
+    }
+    await page.waitForTimeout(500);
+    for (const [id, value] of Object.entries(values)) {
+      const shown = parseFloat((await page.locator('#' + id).inputValue()).replace(',', '.'));
+      // Some fields show fewer decimals than typed.
+      expect(Math.abs(shown - value), `#${id} shows ${shown}, typed ${value}`).toBeLessThan(0.06);
+    }
+  }).toPass({ timeout: 30_000 });
+};
+
+export const setField = (page: Page, id: string, value: number) => setFields(page, { [id]: value });
+
+/** Pixels of the section direction line, as saved in a run. */
+export const directionFields = (section: any) => ({
+  xPoint1: section.dir_xl,
+  yPoint1: section.dir_yl,
+  xPoint2: section.dir_xr,
+  yPoint2: section.dir_yr,
+});
+
+/** Discharge shown on the Results screen. */
+export const shownDischarge = async (page: Page) =>
+  parseFloat((await page.locator('#result-number').innerText()).replace(',', '.'));
+
+/** Results: leaves only the given stations (1-based) checked in the table. */
+export const checkOnlyStations = async (page: Page, stations: number[], total: number) => {
+  const table = page.locator('.rdg.grid');
+  await table.scrollIntoViewIfNeeded();
+  for (let n = 1; n <= total; n++) {
+    // The table only renders the rows in view.
+    await table.evaluate((el, top) => (el.scrollTop = top), Math.max(0, (n - 3) * 35));
+    const row = page.locator(`.rdg-row[aria-rowindex="${n + 1}"]`);
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.locator('[aria-colindex="2"]')).toHaveText(String(n));
+    const box = row.locator('input[type=checkbox]');
+    const wanted = stations.includes(n);
+    if ((await box.isChecked()) !== wanted) await row.locator('[aria-colindex="1"]').click();
+    await expect(box).toBeChecked({ checked: wanted });
+  }
 };
 
 const TECHNIQUES = ['lspiv', 'stiv', 'iwave'] as const;
@@ -127,6 +171,8 @@ export const sectionToResults = async (
   };
   if (bathFirst) {
     await importBathymetry();
+    await expect(page.locator('#LEVEL')).not.toHaveValue('0');
+    await setField(page, 'LEVEL', refSection.level);
     await drawDirection();
   } else {
     await drawDirection();
@@ -134,11 +180,9 @@ export const sectionToResults = async (
   }
   await expect(page.locator('#LEVEL')).toHaveValue(String(refSection.level));
   await page.getByText('Advanced settings').click();
-  await setField(page, 'xPoint1', refSection.dir_xl);
-  await setField(page, 'yPoint1', refSection.dir_yl);
-  await setField(page, 'xPoint2', refSection.dir_xr);
-  await setField(page, 'yPoint2', refSection.dir_yr);
-  await expect(page.locator('#CS_LENGTH')).toHaveValue(refSection.rw_length.toFixed(2));
+  await setFields(page, directionFields(refSection));
+  await expect(page.locator('#LEVEL')).toHaveValue(String(refSection.level));
+  await expect(page.locator('#CS_LENGTH')).toHaveValue(String(Number(refSection.rw_length.toFixed(2))));
   await next(page);
 
   // Processing: LSPIV + STIV + iWave, like the reference run. The STIV / iWave switches start on;
@@ -175,7 +219,7 @@ export const sectionToResults = async (
   // calculation) and starts without interpolating. With "Interpolate Profile" on, it has to
   // land on the discharge the backend computed with --interpolate.
   await next(page);
-  const shown = async () => parseFloat((await page.locator('#result-number').innerText()).replace(',', '.'));
+  const shown = () => shownDischarge(page);
   await expect(page.locator('#result-number')).toBeVisible();
   // One legend row per technique, each with its own discharge.
   for (const technique of TECHNIQUES)

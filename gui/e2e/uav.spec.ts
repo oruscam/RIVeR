@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { test, expect, DATA_DIR } from './fixtures';
-import { dragOnCanvas, mmss, next, readReference, sectionToResults, setField } from './flows';
+import { dragOnCanvas, mmss, next, readReference, sectionToResults, setField, setFields } from './flows';
 
 // Raw bathymetry is uav/batimetría.ods; the reference's _modified.csv is the app's own rewrite of it.
 const REFERENCE_RUN = 'Yanuncay_CS1/20261022T1222';
@@ -25,10 +25,7 @@ test('uav: full wizard reproduces the reference discharge', async ({ river }) =>
   await page.locator('#draw-line-pixel').click();
   await dragOnCanvas(page, [0.1, 0.6], [0.9, 0.6]);
   await page.getByText('Advanced settings').click();
-  await setField(page, 'xPoint1', pixel.x1);
-  await setField(page, 'yPoint1', pixel.y1);
-  await setField(page, 'xPoint2', pixel.x2);
-  await setField(page, 'yPoint2', pixel.y2);
+  await setFields(page, { xPoint1: pixel.x1, yPoint1: pixel.y1, xPoint2: pixel.x2, yPoint2: pixel.y2 });
   await setField(page, 'UAV-LINE_LENGTH', pixel.rw_length);
   await expect(page.locator('#UAV-PIXEL_SIZE')).toHaveValue(new RegExp(`^${pixel.size.toFixed(4)}`));
   await page.getByRole('button', { name: 'Solve' }).click();

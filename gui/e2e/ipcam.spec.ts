@@ -1,10 +1,28 @@
 import * as path from 'node:path';
 import { test, expect, DATA_DIR, type River } from './fixtures';
-import { dragOnCanvas, latestRun, mmss, next, readJson, readReference, sectionToResults } from './flows';
+import {
+  checkOnlyStations,
+  directionFields,
+  dragOnCanvas,
+  firstSection,
+  latestRun,
+  mmss,
+  next,
+  readJson,
+  readReference,
+  sectionToResults,
+  setField,
+  setFields,
+  shownDischarge,
+} from './flows';
 
 // IPCam is the 3D mode: GRPs (3D points + pixels) and field photos give the camera solution.
 // Reference: the 30-frame (1 s) PIV + STIV + iWave run of the same video.
-const REFERENCE_RUN = 'JUNCAL20260108T1440/20261022T1226';
+const REFERENCE_RUN = 'JUNCAL20260108T1440/20261228T0956';
+// Stations with a clear view of the water, and the discharge they give with alpha 1. The official
+// LSPIV result of this video (300 frames, 50 stations) is 586.4 m3/s.
+const CLEAR_STATIONS = [4, 5, 6, 7, 8];
+const CLEAR_DISCHARGE = 544.21;
 const PROJECT = 'JUNCAL20260108T1440';
 const DIR_3D = path.join(DATA_DIR, '3d', 'JUNCAL');
 const FT = 0.3048;
@@ -50,7 +68,12 @@ test('ipcam: full wizard up to results with the metric GRP and bathymetry', asyn
   const ref = readReference(REFERENCE_RUN);
   await solveCamera(river, 'GRP.csv');
   await next(river.page);
-  await sectionToResults(river, ref, path.join(DIR_3D, 'CS3_Bath.csv'), PROJECT, 1e-4, true);
+  await sectionToResults(river, ref, path.join(DIR_3D, 'CS_JUNCAL_full_Bath.csv'), PROJECT, 1e-4, true);
+
+  // Trees cover the banks: drop those stations and check the discharge follows.
+  await setField(river.page, 'alpha', 1);
+  await checkOnlyStations(river.page, CLEAR_STATIONS, firstSection(ref.xsections).num_stations);
+  await expect.poll(() => shownDischarge(river.page)).toBeCloseTo(CLEAR_DISCHARGE, 1);
 });
 
 test('ipcam: imperial GRP gives the same camera as metric', async ({ river }) => {
@@ -81,20 +104,15 @@ test('ipcam: imperial bathymetry gives the same section width as metric', async 
   await solveCamera(river, 'GRP_imperial.csv');
   await next(page);
 
-  await dialogs.push([path.join(DIR_3D, 'batimetria_3d_imperial.csv')]);
+  await dialogs.push([path.join(DIR_3D, 'CS_JUNCAL_full_Bath_imperial.csv')]);
   await page.getByRole('button', { name: 'Import bath' }).click();
   await expect(page.locator('#LEVEL')).not.toHaveValue('0');
+  const refSection = firstSection(readReference(REFERENCE_RUN).xsections);
+  await setField(page, 'LEVEL', Number((refSection.level / FT).toFixed(2)));
   await page.getByRole('button', { name: 'Draw Direction' }).click();
   await dragOnCanvas(page, [0.15, 0.78], [0.85, 0.55]);
   await page.getByText('Advanced settings').click();
-  const refSection = Object.values(readReference(REFERENCE_RUN).xsections)[0] as any;
-  for (const [id, key] of [
-    ['xPoint1', 'dir_xl'],
-    ['yPoint1', 'dir_yl'],
-    ['xPoint2', 'dir_xr'],
-    ['yPoint2', 'dir_yr'],
-  ])
-    await page.locator('#' + id).fill(String(refSection[key])), await page.locator('#' + id).blur();
+  await setFields(page, directionFields(refSection));
   await expect(page.locator('.unit-label, .field-row-label').filter({ hasText: 'ft' }).first()).toBeVisible();
   const width = parseFloat(await page.locator('#CS_LENGTH').inputValue());
   expect(width).toBeCloseTo(refSection.rw_length / FT, 0);
