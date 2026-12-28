@@ -66,7 +66,6 @@ export const FormProcessing = ({
 
   const {
     step1,
-    heightRoi,
     removeBackground,
     maskAuto,
     clahe,
@@ -113,7 +112,7 @@ export const FormProcessing = ({
   const methods = useForm({
     defaultValues: {
       step_1: step1,
-      roi_height: heightRoi,
+      roi_height: sections[activeSection].roiHeight ?? 0,
       remove_background: removeBackground,
       mask_auto: maskAuto,
       clahe: clahe,

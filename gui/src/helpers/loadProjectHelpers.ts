@@ -192,6 +192,8 @@ const onLoadCrossSections = (
   addSection: any,
   sections: any,
   ipcRenderer: any,
+  /** Projects saved before per-section heights: the single value applies to every section. */
+  sharedRoiHeight: number | undefined,
   setSummary?: any
 ) => {
   let flag = true;
@@ -218,6 +220,8 @@ const onLoadCrossSections = (
       left_station,
       alpha,
       num_stations,
+      roi_height,
+      roi_height_manual,
       distance,
       interpolated,
     } = value;
@@ -294,6 +298,8 @@ const onLoadCrossSections = (
             },
             alpha: alpha,
             numStations: num_stations,
+            roiHeight: roi_height ?? sharedRoiHeight,
+            roiHeightManual: roi_height_manual ?? false,
             interpolated: interpolated,
             data: { ...value, activeCheck: value.check },
           })
@@ -338,6 +344,8 @@ const onLoadCrossSections = (
             },
             alpha: alpha,
             numStations: num_stations,
+            roiHeight: roi_height ?? sharedRoiHeight,
+            roiHeightManual: roi_height_manual ?? false,
             interpolated: interpolated,
             data: { ...value, activeCheck: value.check },
           })
@@ -370,7 +378,6 @@ const onLoadProcessingForm = (values: ProcessingValues, dispatch: any, updateFor
     std_threshold,
     interrogation_area_1,
     interrogation_area_2,
-    roi_height,
     stiv,
     iwave,
     iwave_manual,
@@ -390,7 +397,6 @@ const onLoadProcessingForm = (values: ProcessingValues, dispatch: any, updateFor
       stdThreshold: std_threshold,
       step1: interrogation_area_1,
       step2: interrogation_area_2,
-      heightRoi: roi_height,
       // Projects saved before these fields existed have them undefined; fall back to
       // the slice defaults rather than dispatching undefined, which would leave the
       // toggles uncontrolled.
@@ -506,6 +512,8 @@ interface XSectionValue {
   left_station: number;
   alpha: number;
   num_stations: number;
+  roi_height?: number;
+  roi_height_manual?: boolean;
   id: number;
   east: number[];
   north: number[];

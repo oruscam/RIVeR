@@ -120,6 +120,12 @@ interface Section {
   extraFields: boolean;
   alpha: number;
   numStations: number;
+  /** ROI height (m). Missing until the first recommendation. */
+  roiHeight?: number;
+  /** Set by hand: never replaced by a recommendation. */
+  roiHeightManual?: boolean;
+  /** Own geometry changed since the last recommendation. Not saved. */
+  roiHeightStale?: boolean;
   interpolated: boolean;
   artificialSeeding: boolean;
   activeTechnique: Technique;

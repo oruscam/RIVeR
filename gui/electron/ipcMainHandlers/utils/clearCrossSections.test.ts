@@ -18,7 +18,14 @@ describe('clearCrossSections', () => {
   it('strips computed results down to the basic geometry keys', async () => {
     mockReadFile.mockResolvedValue(
       JSON.stringify({
-        CS_default_1: { bath: 'a.csv', rw_length: 1, level: 2, extra_computed_field: 3 },
+        CS_default_1: {
+          bath: 'a.csv',
+          rw_length: 1,
+          level: 2,
+          roi_height: 4,
+          roi_height_manual: true,
+          extra_computed_field: 3,
+        },
         summary: { mean: {} },
       })
     );
@@ -50,6 +57,8 @@ describe('clearCrossSections', () => {
         dir_yr: undefined,
         num_stations: undefined,
         alpha: undefined,
+        roi_height: 4,
+        roi_height_manual: true,
       },
     });
   });

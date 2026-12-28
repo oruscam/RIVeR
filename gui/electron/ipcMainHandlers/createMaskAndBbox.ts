@@ -1,7 +1,9 @@
 import { ipcMain } from 'electron';
 import { clearCrossSections } from './utils/clearCrossSections';
 import { clearResultsPiv } from './utils/clearResultsPiv';
+import { writeRoiHeights } from './utils/writeRoiHeights';
 import { PROJECT_CONFIG } from '../main';
+import * as fs from 'fs';
 import path from 'path';
 import { RiverCli } from './interfaces';
 
@@ -9,7 +11,7 @@ async function createMaskAndBbox(riverCli: RiverCli) {
   ipcMain.handle('create-mask-and-bbox', async (_event, args) => {
     const { projectDirectory, xsectionsPath, matrixPath, resultsPath, settingsPath, logsPath, firstFrame } =
       PROJECT_CONFIG;
-    const { height_roi, data, user_masks, is_roi_calulation } = args;
+    const { height_roi, roi_heights, data, user_masks, is_roi_calulation } = args;
 
     if (data) {
       await clearCrossSections(xsectionsPath);
@@ -18,6 +20,9 @@ async function createMaskAndBbox(riverCli: RiverCli) {
     if (resultsPath) {
       await clearResultsPiv(resultsPath, settingsPath);
     }
+
+    // The CLI reads each section's height from this file; height_roi is only the fallback.
+    const previousXsections = await writeRoiHeights(xsectionsPath, roi_heights);
 
     const maskAndBboxArgs = [
       'create-mask-and-bbox',
@@ -39,6 +44,7 @@ async function createMaskAndBbox(riverCli: RiverCli) {
       };
 
       if (error.message) {
+        await fs.promises.writeFile(xsectionsPath, previousXsections, 'utf-8');
         return {
           error,
         };
@@ -96,6 +102,7 @@ async function createMaskAndBbox(riverCli: RiverCli) {
 
       return { maskPath: outPngMask, bbox: data.bbox };
     } catch (error) {
+      await fs.promises.writeFile(xsectionsPath, previousXsections, 'utf-8');
       throw error;
     }
   });

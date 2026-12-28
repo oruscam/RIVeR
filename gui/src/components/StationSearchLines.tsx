@@ -1,12 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as d3 from 'd3';
 import { useDataSlice, useMaskedStations, useSectionSlice, useUiSlice } from '../hooks';
-import {
-  getSectionSearchLines,
-  getStiColorScale,
-  isLowConfidence,
-  isStationTuned,
-} from '../helpers';
+import { getSectionSearchLines, getStiColorScale, isLowConfidence, isStationTuned } from '../helpers';
 import { getSearchLineVisual } from './Graphs/searchLineState';
 import { STIV_DEFAULT_HEIGHT_ROI_M } from '../constants/constants';
 import { getCSSVar, getOverlayColors } from '../helpers/getCSSVar';
@@ -31,7 +26,7 @@ const LABEL_OFFSET_PX = 12;
 
 export const StationSearchLines = ({ factor, layers }: StationSearchLinesProps) => {
   const { sections, activeSection, transformationMatrix } = useSectionSlice();
-  const { processing, colorbarLimits } = useDataSlice();
+  const { colorbarLimits } = useDataSlice();
   const { hoveredStation, onSetHoveredStation } = useUiSlice();
   const { stationLayerRef } = layers;
   const { stiv: maskedStiv } = useMaskedStations(null);
@@ -48,7 +43,7 @@ export const StationSearchLines = ({ factor, layers }: StationSearchLinesProps) 
   const numStations = section?.numStations;
   const sectionPoints = section?.sectionPoints;
   const data = section?.data;
-  const heightRoi = processing.form.heightRoi;
+  const heightRoi = section?.roiHeight ?? 0;
 
   useEffect(() => {
     if (!stationLayerRef.current) return;

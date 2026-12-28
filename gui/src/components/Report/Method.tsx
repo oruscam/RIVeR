@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatNumberTo2Decimals, formatTime, getUnit } from '../../helpers';
-import { useDataSlice, useProjectSlice } from '../../hooks';
+import { useDataSlice, useProjectSlice, useSectionSlice } from '../../hooks';
 import { REPORT_FLOW, UNIT_CONVERSIONS } from '../../constants/constants';
 import { frameBox, snapshotFrames } from '../../helpers/reportLayout';
 import { formatStationRanges } from '../../helpers/stationRanges';
@@ -194,6 +194,10 @@ export const ProcessingBlock = ({ model }: { model: ReportModel }) => {
   const { t } = useTranslation();
   const { processing } = useDataSlice();
   const { projectDetails } = useProjectSlice();
+  const { sections } = useSectionSlice();
+  const roiHeights = sections.flatMap(({ name, roiHeight }) =>
+    roiHeight ? [{ section: name, params: roiHeight }] : []
+  );
   const form = processing.form;
   const { techniquesComputed, iwaveParams } = model;
   const lF = projectDetails.unitSistem === 'imperial' ? UNIT_CONVERSIONS.M_TO_FT : 1;
@@ -239,6 +243,12 @@ export const ProcessingBlock = ({ model }: { model: ReportModel }) => {
             <dd>
               {form.step1} | {form.step1 / 2} px
             </dd>
+            {roiHeights.length > 0 && (
+              <>
+                <dt>{t('Processing.roiHeight')}</dt>
+                <dd>{acrossSections(roiHeights, (value) => `${formatNumberTo2Decimals(value * lF)} ${len}`)}</dd>
+              </>
+            )}
             {form.stdFiltering && (
               <>
                 <dt>{t('Processing.stdFiltering')}</dt>
@@ -278,14 +288,6 @@ export const ProcessingBlock = ({ model }: { model: ReportModel }) => {
               doi:{STIV_WEIGHTS_DOI.split('/')[0]}/<wbr />
               {STIV_WEIGHTS_DOI.split('/')[1]}
             </dd>
-            {form.heightRoi > 0 && (
-              <>
-                <dt>{t('Processing.roiHeight')}</dt>
-                <dd>
-                  {formatNumberTo2Decimals(form.heightRoi * lF)} {len}
-                </dd>
-              </>
-            )}
             {model.stivManualAngles.length > 0 && (
               <>
                 <dt>{t('Report.Doc.manualAngles', { defaultValue: 'Angle set by the operator (stations)' })}</dt>

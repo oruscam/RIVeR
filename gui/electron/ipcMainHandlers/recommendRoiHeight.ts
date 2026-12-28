@@ -10,7 +10,7 @@ async function recommendRoiHeight(riverCli: RiverCli) {
 
     try {
       const { data } = await riverCli(options, 'json', false, logsPath, false);
-      return { height_roi: (data as any).height_roi };
+      return { roi_heights: (data as any).height_roi_per_section };
     } catch (error) {
       console.log(error);
     }

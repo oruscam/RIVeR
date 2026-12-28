@@ -30,9 +30,10 @@ export const Processing = () => {
   const [showMedian, setShowMedian] = useState(fullQuiver !== null);
   // Median needs an Analyze result; image, carousel and form share this value.
   const medianVisible = showMedian && fullQuiver !== null;
+  const { sections, activeSection } = useSectionSlice();
   const iwaveDefaults = useIwaveDefaults({
     fullQuiver,
-    heightRoi: processing.form.heightRoi,
+    roiHeights: sections.map((section) => section.roiHeight).join(),
     enabled: !isBackendWorking,
   });
   const [stiPaths, setStiPaths] = useState<string[]>([]);
@@ -45,7 +46,6 @@ export const Processing = () => {
   // the common case is that the weights are there.
   const [stivAvailable, setStivAvailable] = useState<boolean>(true);
 
-  const { sections, activeSection } = useSectionSlice();
   const activeSectionName = sections[activeSection]?.name;
   // Next needs every section's results, not just the PIV vectors.
   const hasSectionResults = sections.every((s) => s.data?.distance !== undefined);
@@ -216,7 +216,7 @@ export const Processing = () => {
         />
       </div>
       <div className="form-container">
-        <FormHeader title={t('Processing.title')} showSections={false} />
+        <FormHeader title={t('Processing.title')} showSections={true} />
         <StepAlertList extra={alerts} onAction={onAction} exclude={[PROCESSING_ERROR_ALERT_ID]} />
         <FormProcessing
           extraFields={extraFields}

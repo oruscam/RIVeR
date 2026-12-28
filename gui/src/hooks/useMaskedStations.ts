@@ -33,7 +33,7 @@ export const useMaskedStations = (iwaveWindowM: number | null) => {
   }, [processing.maskPath]);
 
   const section = sections[activeSection];
-  const heightRoi = processing.form.heightRoi;
+  const heightRoi = section?.roiHeight ?? 0;
 
   return useMemo(() => {
     const lines = getSectionSearchLines({
@@ -51,5 +51,13 @@ export const useMaskedStations = (iwaveWindowM: number | null) => {
             isWindowMasked(raster, c, iwaveWindowM, transformationMatrix)
           );
     return { stiv, iwave };
-  }, [section?.sectionPoints, section?.numStations, section?.data, heightRoi, transformationMatrix, raster, iwaveWindowM]);
+  }, [
+    section?.sectionPoints,
+    section?.numStations,
+    section?.data,
+    heightRoi,
+    transformationMatrix,
+    raster,
+    iwaveWindowM,
+  ]);
 };

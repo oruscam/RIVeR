@@ -3,17 +3,18 @@ import { IWAVE_FALLBACK_DEFAULTS, type IwaveDefaults } from '../../commons/iwave
 
 /**
  * Automatic iWave values for the Processing screen. Re-fetched on mount, after each analysis
- * (fullQuiver changes, so smax/flow type become LSPIV/STIV-based) and after the ROI height
+ * (fullQuiver changes, so smax/flow type become LSPIV/STIV-based) and after a ROI height
  * changes the mask/bbox. Skipped while the backend is busy. Any failure keeps the static
  * fallbacks, so the panel always has values to show.
  */
 export const useIwaveDefaults = ({
   fullQuiver,
-  heightRoi,
+  roiHeights,
   enabled,
 }: {
   fullQuiver: unknown;
-  heightRoi: number;
+  /** Changes when any section's ROI height does. */
+  roiHeights: string;
   enabled: boolean;
 }): IwaveDefaults => {
   const [defaults, setDefaults] = useState<IwaveDefaults>(IWAVE_FALLBACK_DEFAULTS);
@@ -32,7 +33,7 @@ export const useIwaveDefaults = ({
     return () => {
       cancelled = true;
     };
-  }, [fullQuiver, heightRoi, enabled]);
+  }, [fullQuiver, roiHeights, enabled]);
 
   return defaults;
 };

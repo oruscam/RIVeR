@@ -784,9 +784,9 @@ These are applied **after** velocity fields are computed, to remove outliers bas
 
 ### ROI Height
 
-- **ROI Height** controls the vertical size (in pixels) of the Region of Interest.
-- It is **automatically calculated** based on the Step 1 window size to ensure efficient coverage above and below the cross section.
-- If needed, advanced users can **manually adjust the ROI height** by unlocking the panel.
+- **ROI Height** controls the size, across the section (in meters), of the Region of Interest. **Each cross section has its own**: choose the section at the top of the panel to see or edit its value.
+- It is **automatically calculated** based on the Step 1 window size and the geometry of that section, to ensure efficient coverage above and below it.
+- If needed, advanced users can **manually adjust the ROI height** by unlocking the panel. A value set by hand is kept even if the section is edited later.
 
 > 💡 **Note:**  
 > Adjusting the ROI may help in cases where the automatically defined region is too small or unnecessarily large, affecting processing time or missing relevant flow.

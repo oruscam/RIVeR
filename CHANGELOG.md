@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - New "Ignore Static Background" toggle in LSPIV advanced settings (on by default). Turning it off avoids flat, overestimated velocities when the water barely moves between frames (#255)
 - Results warns when the water moves less than 2 px between frames with "Ignore Static Background" on (#255)
+- Each cross section has its own ROI height, recommended from its own geometry and editable in Processing, where the section can now be chosen. Adding, editing or deleting a section no longer changes the others, and a value set by hand is kept. Projects saved with a single ROI height open with that value in every section (#276)
 
 ### Fixed
 
@@ -29,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `analyze-all` accepts `--mask-auto/--no-mask-auto` (#255)
+- `recommend-height-roi` also returns `height_roi_per_section`. `create-mask-and-bbox` and `analyze-all` use the `roi_height` of each section in xsections.json when present, and the given height otherwise (#276)
 
 ### Fixed
 

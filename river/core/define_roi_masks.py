@@ -201,7 +201,7 @@ def create_mask_and_bbox(
 	    image (np.ndarray): The input image for which the mask is to be created.
 	    xsection (dict): Cross-sections data.
 	    transformation_matrix (np.ndarray): Matrix to convert real-world coordinates to pixel coordinates.
-	    height_roi (int): Height of the rectangular box for each cross-section.
+	    height_roi (int): Box height for sections without their own "roi_height".
 
 	Returns:
 	     tuple: Combined mask and bounding box coordinates in pixel units (x, y, width, height).
@@ -210,18 +210,21 @@ def create_mask_and_bbox(
 	combined_mask = np.zeros((image.shape[0], image.shape[1]), dtype=np.uint8)
 	pixel_boxes = []
 
-	for section_data in xsections.values():
+	for name, section_data in xsections.items():
+		if name == "summary":
+			continue
 		east_left = section_data["east_l"]
 		north_left = section_data["north_l"]
 		east_right = section_data["east_r"]
 		north_right = section_data["north_r"]
 
-		rw_box = create_rw_box(east_left, north_left, east_right, north_right, height_roi)
+		section_height = section_data.get("roi_height") or height_roi
+		rw_box = create_rw_box(east_left, north_left, east_right, north_right, section_height)
 		pixel_box = rw_box_to_pixel(rw_box, transformation_matrix)
 		pixel_boxes.append(pixel_box)
 
 		mask = create_mask(image, pixel_box)
-		island_mask = create_island_exclusion_mask(image, section_data, height_roi, transformation_matrix)
+		island_mask = create_island_exclusion_mask(image, section_data, section_height, transformation_matrix)
 		mask = cv2.bitwise_and(mask, island_mask)
 		combined_mask = cv2.bitwise_or(combined_mask, mask)
 
@@ -330,6 +333,28 @@ def recommend_height_roi(xsections: dict, window_size: int, transformation_matri
 		recommended_height_roi = initial_height_roi
 
 	return recommended_height_roi
+
+
+def recommend_height_roi_per_section(
+	xsections: dict, window_size: int, transformation_matrix: np.ndarray
+) -> dict[str, float]:
+	"""
+	Recommend a height_roi for each cross-section from its own geometry only.
+
+	Args:
+	    xsections (dict): Cross-section data.
+	    window_size (int): The window size for comparison.
+	    transformation_matrix (np.ndarray): Matrix to convert real-world coordinates to pixel coordinates.
+
+	Returns:
+	    dict: The recommended height_roi of each section, by section name.
+	"""
+	return {
+		name: float(recommend_height_roi({name: section_data}, window_size, transformation_matrix))
+		for name, section_data in xsections.items()
+		if name != "summary"
+	}
+
 
 def create_user_polygon_mask(
 	image_shape: tuple[int, int],
