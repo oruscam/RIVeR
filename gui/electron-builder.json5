@@ -60,6 +60,8 @@
     "perMachine": false,
     "allowToChangeInstallationDirectory": true,
     "deleteAppDataOnUninstall": false,
+    // Faster, retry-free updates: see installer.nsh.
+    "include": "installer.nsh",
   },
   "linux": {
     "target": ["deb"],
