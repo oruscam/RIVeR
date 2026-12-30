@@ -143,8 +143,8 @@ describe('Section block (compact)', () => {
 describe('Report header (compact)', () => {
   const src = read('src/components/Report/ReportHeader.tsx');
   const icon = read('src/components/Report/FootageIcon.tsx');
-  test('leads with the total from the model, never data.total_Q', () => {
-    expect(src).toContain('model.totalQ');
+  test('leads with each section’s discharge from the model, never data.total_Q', () => {
+    expect(src).toContain('q(s.totalQ)');
     expect(src).not.toContain('total_Q');
   });
   test('footage type with its icon, date, version', () => {
@@ -163,7 +163,7 @@ describe('Report header (compact)', () => {
     expect(src).toMatch(/applied\.stabilizationRegions\s*!==\s*null\s*&&/);
   });
   test('section list and summary table only with 2+ sections', () => {
-    expect(src).toMatch(/model\.sections\.length\s*>\s*1\s*&&/);
+    expect(src).toMatch(/several = model\.sections\.length\s*>\s*1;/);
     expect(src).toMatch(/summary\s*&&/);
     expect(src).toContain('row.lspivOnly');
     expect(src).toContain('model.skipped');

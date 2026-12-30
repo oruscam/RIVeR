@@ -37,8 +37,8 @@ def get_png_mask(mask: np.ndarray) -> Image:
 
 @click.command(
 	help=(
-		"Recommend a value for height_roi to ensure the smallest side length of all pixel boxes is exactly "
-		"4 times the window size, using optimization."
+		"Recommend a height_roi for each cross-section, so the smallest side length of its pixel box is "
+		"1.5 times the window size, using optimization."
 	)
 )
 @click.argument("window-size", type=click.INT)
@@ -47,8 +47,8 @@ def get_png_mask(mask: np.ndarray) -> Image:
 @render_response
 def recommend_height_roi(window_size: int, xsections: TextIOWrapper, transformation_matrix: TextIOWrapper) -> dict:
 	"""
-	Recommend a value for height_roi to ensure the smallest side length of all pixel boxes
-	is exactly 4 times the window size, using optimization.
+	Recommend a height_roi for each cross-section, so the smallest side length of its pixel box
+	is 1.5 times the window size, using optimization.
 
 	Args:
 	    window_size (int): The window size for comparison.
@@ -56,15 +56,15 @@ def recommend_height_roi(window_size: int, xsections: TextIOWrapper, transformat
 	    transformation_matrix (TextIOWrapper): File stream to read the transformation matrix.
 
 	Returns:
-	    dict: Containing the height ROI value.
+	    dict: The height of each section ("height_roi_per_section") and the largest one ("height_roi").
 	"""
 
 	xsections = json.loads(xsections.read())
 	transformation_matrix = np.array(json.loads(transformation_matrix.read()))
 
-	height_roi = rm.recommend_height_roi(xsections, window_size, transformation_matrix)
+	per_section = rm.recommend_height_roi_per_section(xsections, window_size, transformation_matrix)
 
-	return {"height_roi": height_roi}
+	return {"height_roi": max(per_section.values()), "height_roi_per_section": per_section}
 
 
 @click.command(help="Create a combined mask and bounding box from cross-section data in a JSON file.")
@@ -92,7 +92,7 @@ def create_mask_and_bbox(
 	"""Create a combined mask and bounding box from cross-section data in a JSON file.
 
 	Args:
-		height_roi (int): Height of the rectangular box for each cross-section.
+		height_roi (int): Box height for sections without their own "roi_height".
 		image (Path): The path of image for which the mask is to be created.
 		xsections (TextIOWrapper): File stream to read the Cross-sections data.
 		transformation_matrix (TextIOWrapper): File stream to read the transformation matrix.

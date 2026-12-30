@@ -6,7 +6,6 @@ interface FormProcessing {
   artificialSeeding: boolean;
   clahe: boolean;
   clipLimit: number;
-  heightRoi: number;
   iwave: boolean;
   /** null = automatic; otherwise the frozen manual set sent on every analysis. */
   iwaveManual: IwaveManual | null;

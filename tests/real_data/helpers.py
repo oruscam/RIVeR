@@ -69,11 +69,11 @@ class Dataset:
 
 
 # One reference run per footage type (PIV + STIV + iWave, OpenCV 5.0): the same
-# runs packed in the smoke-CI bundle (river-test-data-v3).
+# runs packed in the smoke-CI bundle (river-test-data-v3), except 3d, still the previous run there.
 DATASETS = {
     "oblique": Dataset("oblique", "oblique", "oblique/P1060716.mp4", "P1060716/20261022T1223"),
     "uav": Dataset("uav", "uav", "uav/Yanuncay_CS1.mp4", "Yanuncay_CS1/20261022T1222"),
-    "3d": Dataset("3d", "3d", "3d/JUNCAL/JUNCAL20260108T1440.mp4", "JUNCAL20260108T1440/20261022T1226"),
+    "3d": Dataset("3d", "3d", "3d/JUNCAL/JUNCAL20260108T1440.mp4", "JUNCAL20260108T1440/20261228T0956"),
 }
 
 if MANIFEST:

@@ -6,7 +6,6 @@ const defaultFormProcessing = {
   artificialSeeding: false,
   clahe: true,
   clipLimit: 5,
-  heightRoi: 0,
   iwave: true,
   iwaveManual: null,
   maskAuto: true,

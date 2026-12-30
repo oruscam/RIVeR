@@ -46,10 +46,13 @@ const sectionSlice = createSlice({
     // ** Interaction with sections points.
     setDirPoints: (state, action: PayloadAction<Point[]>) => {
       state.sections[state.activeSection].dirPoints = action.payload;
+      state.sections[state.activeSection].roiHeightStale = true;
     },
     setRealWorldPoints: (state, action: PayloadAction<Point[]>) => {
       state.sections[state.activeSection].rwPoints = action.payload;
+      state.sections[state.activeSection].roiHeightStale = true;
     },
+    // Remaps a section after the shared matrix changed: its own geometry did not, so the ROI height stays.
     setRealWorldPointsAt: (state, action: PayloadAction<{ points: Point[]; index: number }>) => {
       state.sections[action.payload.index].rwPoints = action.payload.points;
     },
@@ -92,6 +95,7 @@ const sectionSlice = createSlice({
     setBathimetry: (state, action: PayloadAction<{ bathimetry: Bathimetry; index?: number }>) => {
       const index = action.payload.index === undefined ? state.activeSection : action.payload.index;
       state.sections[index].bathimetry = action.payload.bathimetry;
+      state.sections[index].roiHeightStale = true;
       state.sections[index].hasChanged = true;
     },
     setSectionPoints: (state, action: PayloadAction<{ points: Point[]; index?: number }>) => {
@@ -104,6 +108,14 @@ const sectionSlice = createSlice({
       } else {
         state.sections[action.payload.index].hasChanged = action.payload.value;
       }
+    },
+    setRoiHeight: (state, action: PayloadAction<{ index: number; value: number; manual: boolean }>) => {
+      const { index, value, manual } = action.payload;
+      Object.assign(state.sections[index], {
+        roiHeight: value,
+        roiHeightManual: manual,
+        roiHeightStale: false,
+      });
     },
     setSummary: (state, action: PayloadAction<Summary>) => {
       state.summary = action.payload;
@@ -166,6 +178,7 @@ export const {
   setPixelSize,
   setRealWorldPoints,
   setRealWorldPointsAt,
+  setRoiHeight,
   setSectionData,
   setSectionPoints,
   setSectionWorking,

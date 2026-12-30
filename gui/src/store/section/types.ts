@@ -57,6 +57,8 @@ interface SectionData {
   interpolated_Q: number;
   total_A: number;
   total_W: number;
+  /** Full section width (m), bank to bank. */
+  rw_length?: number;
   max_depth: number;
   average_depth: number;
   mean_V: number;
@@ -120,6 +122,12 @@ interface Section {
   extraFields: boolean;
   alpha: number;
   numStations: number;
+  /** ROI height (m). Missing until the first recommendation. */
+  roiHeight?: number;
+  /** Set by hand: never replaced by a recommendation. */
+  roiHeightManual?: boolean;
+  /** Own geometry changed since the last recommendation. Not saved. */
+  roiHeightStale?: boolean;
   interpolated: boolean;
   artificialSeeding: boolean;
   activeTechnique: Technique;

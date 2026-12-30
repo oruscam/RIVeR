@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { test, expect, DATA_DIR } from './fixtures';
-import { dragOnCanvas, mmss, next, readReference, sectionToResults, setField } from './flows';
+import { dragOnCanvas, mmss, next, readReference, sectionToResults, setFields } from './flows';
 
 const REFERENCE_RUN = 'P1060716/20261022T1223';
 
@@ -26,12 +26,13 @@ test('oblique: full wizard reproduces the reference discharge', async ({ river }
   await page.locator('#draw-coordinates').click();
   await dragOnCanvas(page, [0.1, 0.8], [0.9, 0.3]);
   await page.getByText('Advanced settings').click();
+  const values: Record<string, number> = {};
   for (const i of [1, 2, 3, 4]) {
-    await setField(page, `xPoint${i}`, control.coordinates[`x${i}`]);
-    await setField(page, `yPoint${i}`, control.coordinates[`y${i}`]);
+    values[`xPoint${i}`] = control.coordinates[`x${i}`];
+    values[`yPoint${i}`] = control.coordinates[`y${i}`];
   }
-  for (const key of ['12', '23', '34', '41', '13', '24'])
-    await setField(page, `distance${key}`, control.distances[`d${key}`]);
+  for (const key of ['12', '23', '34', '41', '13', '24']) values[`distance${key}`] = control.distances[`d${key}`];
+  await setFields(page, values);
   await page.locator('#solve-oblique').click();
   await expect(page.locator('#wizard-next')).toBeEnabled({ timeout: 60_000 });
   await next(page);

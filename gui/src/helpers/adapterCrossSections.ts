@@ -2,7 +2,18 @@ import { Section } from '../store/section/types';
 
 export const adapterCrossSections = (sections: Section[]) => {
   const transformSection = (section: Section) => {
-    const { name, dirPoints, sectionPoints, bathimetry, numStations, alpha, rwPoints, sectionPointsRW } = section;
+    const {
+      name,
+      dirPoints,
+      sectionPoints,
+      bathimetry,
+      numStations,
+      alpha,
+      rwPoints,
+      sectionPointsRW,
+      roiHeight,
+      roiHeightManual,
+    } = section;
 
     if (sectionPointsRW === undefined) return;
 
@@ -30,6 +41,8 @@ export const adapterCrossSections = (sections: Section[]) => {
         dir_yr: dirPoints[1].y,
         num_stations: numStations,
         alpha: alpha,
+        roi_height: roiHeight,
+        roi_height_manual: roiHeightManual,
       },
     };
   };

@@ -1,4 +1,11 @@
-import reducer, { clearResults, setSectionData, setSummary } from './sectionSlice';
+import reducer, {
+  clearResults,
+  setDirPoints,
+  setRealWorldPointsAt,
+  setRoiHeight,
+  setSectionData,
+  setSummary,
+} from './sectionSlice';
 import { SectionData, SectionState, Summary } from './types';
 
 /**
@@ -101,5 +108,28 @@ describe('setSectionData then clearResults', () => {
     const cleared = reducer(withSummary, clearResults());
 
     expect(cleared.summary).toBeUndefined();
+  });
+});
+
+describe('ROI height per section', () => {
+  const points = [
+    { x: 0, y: 0 },
+    { x: 1, y: 1 },
+  ];
+
+  it('editing a section only marks that section for a new recommendation', () => {
+    const next = reducer(stateWith(2), setDirPoints(points));
+    expect(next.sections.map((s) => !!s.roiHeightStale)).toEqual([true, false]);
+  });
+
+  it('remapping a section with a new shared matrix keeps its height', () => {
+    const next = reducer(stateWith(2), setRealWorldPointsAt({ points, index: 1 }));
+    expect(next.sections[1].roiHeightStale).toBeFalsy();
+  });
+
+  it('setRoiHeight touches one section', () => {
+    const next = reducer(stateWith(2), setRoiHeight({ index: 1, value: 5, manual: true }));
+    expect(next.sections[0].roiHeight).toBeUndefined();
+    expect(next.sections[1]).toMatchObject({ roiHeight: 5, roiHeightManual: true, roiHeightStale: false });
   });
 });

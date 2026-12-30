@@ -784,9 +784,9 @@ These are applied **after** velocity fields are computed, to remove outliers bas
 
 ### ROI Height
 
-- **ROI Height** controls the vertical size (in pixels) of the Region of Interest.
-- It is **automatically calculated** based on the Step 1 window size to ensure efficient coverage above and below the cross section.
-- If needed, advanced users can **manually adjust the ROI height** by unlocking the panel.
+- **ROI Height** controls the size, across the section (in meters), of the Region of Interest. **Each cross section has its own**: choose the section at the top of the panel to see or edit its value.
+- It is **automatically calculated** based on the Step 1 window size and the geometry of that section, to ensure efficient coverage above and below it.
+- If needed, advanced users can **manually adjust the ROI height** by unlocking the panel. A value set by hand is kept even if the section is edited later.
 
 > 💡 **Note:**  
 > Adjusting the ROI may help in cases where the automatically defined region is too small or unnecessarily large, affecting processing time or missing relevant flow.
@@ -955,7 +955,7 @@ The HTML report includes:
 
 1. **Header**
    - River name, site ID, timestamp of measurement
-   - Total computed discharge (Q)
+   - Total computed discharge (Q), one per cross section
 
 2. **Video Information**
    - File name
@@ -971,6 +971,7 @@ The HTML report includes:
    - Preview thumbnails of selected frames
 
 4. **Cross Section(s)**
+   - With two or more sections, each one starts on its own page
    - Name of each section
    - Corresponding discharge values with uncertainty
    - Plot of discharge per segment (color-coded by contribution %)
@@ -988,7 +989,7 @@ The HTML report includes:
   - Maximum and mean depth  
   - Percentage of the section with valid velocity measurements  
 
-> 💡 **Note:** The table also summarizes **mean, standard deviation, and coefficient of variation (COV)** across sections if multiple are defined.
+> 💡 **Note:** The table appears when two or more sections are defined. It has one column per section, followed by the **mean, standard deviation, and coefficient of variation (COV)** across them.
 
 
 ##  Right Panel – Editable Metadata

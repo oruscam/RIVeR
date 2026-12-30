@@ -50,6 +50,7 @@ def fake_project(tmp_path, monkeypatch):
 	monkeypatch.setattr(orch, "load_models", lambda: ("m", "s", 256))
 	def fake_stiv(**kwargs):
 		calls["stiv"] += 1
+		calls.setdefault("stiv_heights", []).append(kwargs["height_roi_m"])
 		return kwargs["xsections"]
 	monkeypatch.setattr(orch, "run_stiv_analysis", fake_stiv)
 	monkeypatch.setattr(orch, "build_ortho_stack", lambda *a, **k: (np.zeros((2, 4, 4), np.uint8), None))
@@ -250,3 +251,12 @@ def test_mask_with_wrong_shape_is_dropped_for_uppercase_jpg_frames(fake_project,
 	_run(tmp_path, mask=np.ones((4, 4), dtype=np.uint8))
 	assert seen["stiv"] is None
 	assert calls["iwave_kwargs"]["mask"] is None
+
+
+def test_stiv_uses_each_section_roi_height(fake_project):
+	tmp_path, calls = fake_project
+	path = tmp_path / "xsections.json"
+	xs = json.loads(path.read_text())
+	path.write_text(json.dumps({"CS1": {**xs["CS1"], "roi_height": 3}, "CS2": xs["CS1"]}))
+	_run(tmp_path, height_roi_stiv=8.0)
+	assert calls["stiv_heights"] == [3, 8.0]

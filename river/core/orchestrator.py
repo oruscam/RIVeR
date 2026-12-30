@@ -155,7 +155,7 @@ def run_full_analysis(
 						step=step,
 						fps=fps,
 						id_section=i,
-						height_roi_m=height_roi_stiv,
+						height_roi_m=xsections[_key].get("roi_height") or height_roi_stiv,
 						models=models,
 						stis_dir=str(stis_root / _key),
 						progress=stiv_progress,

@@ -1,7 +1,11 @@
 import numpy as np
 import pytest
 
-from river.core.define_roi_masks import create_island_exclusion_mask, create_mask_and_bbox
+from river.core.define_roi_masks import (
+    create_island_exclusion_mask,
+    create_mask_and_bbox,
+    recommend_height_roi_per_section,
+)
 
 # Same island bathymetry used in tests/core/test_compute_section.py, laid out along a
 # horizontal line at north=10 so pixel row 10 sits at the line's center (identity
@@ -85,3 +89,47 @@ def test_create_mask_and_bbox_excludes_island(tmp_path):
     assert combined_mask[10, 3] == 1
     assert combined_mask[10, 7] == 0
     assert combined_mask[10, 12] == 1
+
+
+def horizontal_section(north, length, **extra):
+    return {"east_l": 100, "north_l": north, "east_r": 100 + length, "north_r": north, "rw_length": length, **extra}
+
+
+# Pixels per meter shrink as north grows, like a section farther from an oblique camera.
+PERSPECTIVE = np.linalg.inv(np.array([[1, 0, 0], [0, 1, 0], [0, 0.002, 1]]))
+
+
+def test_recommended_height_ignores_the_other_sections():
+    near, far = horizontal_section(50, 200), horizontal_section(300, 200)
+
+    both = recommend_height_roi_per_section({"near": near, "far": far, "summary": {}}, 16, PERSPECTIVE)
+
+    assert set(both) == {"near", "far"}
+    assert both["far"] > both["near"]
+    for name, section in (("near", near), ("far", far)):
+        assert recommend_height_roi_per_section({name: section}, 16, PERSPECTIVE)[name] == both[name]
+
+
+def test_recommended_height_is_bounded_by_the_section_own_length():
+    sections = {"short": horizontal_section(50, 10), "long": horizontal_section(150, 200)}
+
+    heights = recommend_height_roi_per_section(sections, 16, np.eye(3))
+
+    assert heights["short"] <= 10
+    assert heights["long"] == pytest.approx(24, abs=1)
+
+
+def test_create_mask_and_bbox_uses_each_section_height():
+    image = np.zeros((200, 400, 3), dtype=np.uint8)
+    xsections = {
+        "own": horizontal_section(50, 200, roi_height=10),
+        "fallback": horizontal_section(150, 200),
+        "summary": {},  # present once the project has been analyzed
+    }
+
+    mask, bbox = create_mask_and_bbox(image, xsections, np.eye(3), 40)
+
+    rows = np.flatnonzero(mask[:, 200])
+    assert np.count_nonzero(rows < 100) == pytest.approx(10, abs=1)
+    assert np.count_nonzero(rows > 100) == pytest.approx(40, abs=1)
+    assert bbox[1] == pytest.approx(45, abs=1)

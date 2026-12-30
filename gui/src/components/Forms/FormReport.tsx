@@ -27,6 +27,7 @@ export const FormReport = ({
     { sections, step: video.parameters.step, fps: video.data.fps },
     projectDetails.unitSistem || 'si'
   );
+  const several = headline.discharges.length > 1;
   const flowUnit = projectDetails.unitSistem === 'imperial' ? UNITS.IMPERIAL.FLOW : UNITS.SI.FLOW;
   const { creation } = video.data;
   const { t } = useTranslation();
@@ -119,11 +120,22 @@ export const FormReport = ({
     <div className="body">
       <form className="form-report" onSubmit={(e) => e.preventDefault()}>
         <div className="summary-result">
-          <p className="summary-result-q">
-            {headline.totalQ.toFixed(2)} <small>{flowUnit}</small>
-          </p>
+          {several ? (
+            headline.discharges.map(({ name, q }) => (
+              <p className="summary-result-q" key={name}>
+                {q.toFixed(2)}{' '}
+                <small>
+                  {flowUnit} · {name}
+                </small>
+              </p>
+            ))
+          ) : (
+            <p className="summary-result-q">
+              {(headline.discharges[0]?.q ?? 0).toFixed(2)} <small>{flowUnit}</small>
+            </p>
+          )}
           <p className="summary-result-sub">
-            {t('Report.Panel.totalDischarge', { defaultValue: 'Total discharge' })} ·{' '}
+            {!several && <>{t('Report.Panel.totalDischarge', { defaultValue: 'Total discharge' })} · </>}
             {t('Report.Panel.sectionCount', {
               count: headline.sectionCount,
               defaultValue_one: '{{count}} section',

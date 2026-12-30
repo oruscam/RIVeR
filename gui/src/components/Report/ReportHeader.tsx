@@ -45,10 +45,7 @@ export const ReportHeader = ({ model, summary, applied, footage, version }: Repo
   const lF = unitSistem === 'imperial' ? UNIT_CONVERSIONS.M_TO_FT : 1;
   const unitFactor = (unit: SummaryRow['unit']) =>
     unit === 'longitude' || unit === 'velocity' ? lF : unit === 'area' ? lF * lF : unit === 'flow' ? qF : 1;
-  const measuredPct =
-    model.sections.length === 0
-      ? 0
-      : model.sections.reduce((a, s) => a + s.measuredPct, 0) / model.sections.length;
+  const several = model.sections.length > 1;
   const stations = model.sections.reduce((a, s) => a + s.numStations, 0);
 
   return (
@@ -68,41 +65,56 @@ export const ReportHeader = ({ model, summary, applied, footage, version }: Repo
         </div>
       </div>
 
-      <div className="rh-verdict">
-        <p className="doc-q">
-          {q(model.totalQ)}
-          <span className="doc-q-unit">{flow}</span>
-          {model.qStdBetween !== null && (
-            <span className="doc-q-pm">
-              ± {q(model.qStdBetween)} {flow}
-            </span>
-          )}
-        </p>
-        <dl className="rh-facts">
-          <div>
-            <dt>{t('Results.measured')}</dt>
-            <dd>{measuredPct.toFixed(2)} %</dd>
+      <div className={several ? 'rh-verdict rh-verdict--several' : 'rh-verdict'}>
+        {several ? (
+          <div className="rh-qs">
+            {model.sections.map((s) => (
+              <div key={s.index}>
+                <p className="rh-q-name">
+                  {s.name}
+                  <span className={`doc-tech doc-tech--${s.technique}`}>{TECHNIQUE_LABEL[s.technique]}</span>
+                </p>
+                <p className="doc-q">
+                  {q(s.totalQ)}
+                  <span className="doc-q-unit">{flow}</span>
+                  {s.qStd !== null && (
+                    <span className="doc-q-pm">
+                      ± {q(s.qStd)} {flow}
+                    </span>
+                  )}
+                </p>
+              </div>
+            ))}
           </div>
-          {model.cov !== null && (
+        ) : (
+          <p className="doc-q">
+            {q(model.sections[0]?.totalQ ?? 0)}
+            <span className="doc-q-unit">{flow}</span>
+          </p>
+        )}
+        <dl className="rh-facts">
+          {!several && (
             <div>
-              <dt>COV</dt>
-              <dd>{(model.cov * 100).toFixed(2)} %</dd>
+              <dt>{t('Results.measured')}</dt>
+              <dd>{(model.sections[0]?.measuredPct ?? 0).toFixed(2)} %</dd>
             </div>
           )}
           <div>
             <dt>{t('Report.Doc.sections', { defaultValue: 'Sections' })}</dt>
             <dd>{model.sections.length}</dd>
           </div>
-          <div>
-            <dt>{t('Report.Doc.technique', { defaultValue: 'Technique' })}</dt>
-            <dd>
-              {model.techniquesUsed.map((tq) => (
-                <span key={tq} className={`doc-tech doc-tech--${tq}`}>
-                  {TECHNIQUE_LABEL[tq]}
-                </span>
-              ))}
-            </dd>
-          </div>
+          {!several && (
+            <div>
+              <dt>{t('Report.Doc.technique', { defaultValue: 'Technique' })}</dt>
+              <dd>
+                {model.techniquesUsed.map((tq) => (
+                  <span key={tq} className={`doc-tech doc-tech--${tq}`}>
+                    {TECHNIQUE_LABEL[tq]}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>{t('Report.Doc.stationsTitle', { defaultValue: 'Stations' })}</dt>
             <dd>{stations}</dd>
@@ -133,7 +145,7 @@ export const ReportHeader = ({ model, summary, applied, footage, version }: Repo
         </li>
       </ul>
 
-      {model.sections.length > 1 && (
+      {several && (
         <div className="rh-tables">
           <table className="doc-table doc-table--numeric">
             <thead>
@@ -175,6 +187,9 @@ export const ReportHeader = ({ model, summary, applied, footage, version }: Repo
               <thead>
                 <tr>
                   <th />
+                  {model.sections.map((s) => (
+                    <th key={s.index}>{s.name}</th>
+                  ))}
                   <th>{t('Report.Summary.mean')}</th>
                   <th>{t('Report.Summary.stdDev')}</th>
                   <th>{t('Report.Summary.cov')}</th>
@@ -194,6 +209,9 @@ export const ReportHeader = ({ model, summary, applied, footage, version }: Repo
                         {unit && <span className="doc-meta"> {unit}</span>}
                         {row.lspivOnly && <span className="doc-meta"> (LSPIV)</span>}
                       </td>
+                      {row.values.map((v, i) => (
+                        <td key={model.sections[i].index}>{value(v)}</td>
+                      ))}
                       <td>{value(row.mean)}</td>
                       <td>{value(row.std)}</td>
                       <td>{row.cov === null ? '-' : (row.cov * 100).toFixed(2) + ' %'}</td>

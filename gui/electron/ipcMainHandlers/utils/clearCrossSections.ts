@@ -34,6 +34,8 @@ async function clearCrossSections(filepath: string) {
     'dir_yr',
     'num_stations',
     'alpha',
+    'roi_height',
+    'roi_height_manual',
   ];
 
   const newJson = {};

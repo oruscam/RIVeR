@@ -604,6 +604,7 @@ export const useProjectSlice = () => {
             addSection,
             sections,
             window.ipcRenderer,
+            settings.processing?.roi_height,
             setSummary
           );
 
@@ -704,7 +705,15 @@ export const useProjectSlice = () => {
             })
           );
 
-          onLoadCrossSections(xsections, dispatch, updateSection, addSection, sections, window.ipcRenderer);
+          onLoadCrossSections(
+            xsections,
+            dispatch,
+            updateSection,
+            addSection,
+            sections,
+            window.ipcRenderer,
+            settings.processing?.roi_height
+          );
 
           if (settings.processing) {
             onLoadProcessingForm(settings.processing, dispatch, updateProcessingForm);

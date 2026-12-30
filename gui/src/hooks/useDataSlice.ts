@@ -24,10 +24,11 @@ import {
   toggleProcessingExtraFields,
 } from '../store/data/dataSlice';
 import { clearMessage, setLoading, setMessage } from '../store/ui/uiSlice';
-import { setHasChanged, setSectionData, setSummary } from '../store/section/sectionSlice';
+import { setHasChanged, setRoiHeight, setSectionData, setSummary } from '../store/section/sectionSlice';
 import { AnalysisError, CliError } from '../errors/errors';
 import { useTranslation } from 'react-i18next';
 import { verifyWindowsSizes } from '../helpers';
+import { maxRoiHeight, roiHeightsByName } from '../helpers/roiHeight';
 import { hasMissingBathymetry } from '../helpers/locatedBathymetry';
 
 /**
@@ -69,7 +70,6 @@ export const useDataSlice = () => {
     step1?: number;
     step2?: number;
     stiv?: boolean;
-    heightRoi?: number;
     showMask?: boolean;
   }
 
@@ -132,7 +132,7 @@ export const useDataSlice = () => {
 
       const { data, error } = await ipcRenderer.invoke('get-quiver-test', {
         framesToTest: framesToTest,
-        formValues: form,
+        formValues: { ...form, heightRoi: maxRoiHeight(sections) },
       });
 
       if (error?.message) {
@@ -184,7 +184,7 @@ export const useDataSlice = () => {
       }
 
       const { data, error } = await ipcRenderer.invoke('get-quiver-all', {
-        formValues: processing.form,
+        formValues: { ...processing.form, heightRoi: maxRoiHeight(sections) },
         numStationsList: sections.map((section) => section.numStations),
       });
       if (error?.message) {
@@ -361,16 +361,21 @@ export const useDataSlice = () => {
     }
   };
 
-  const onReCalculateMask = async (value: number) => {
+  /** Sets the active section's ROI height by hand and rebuilds the mask with it. */
+  const onSetRoiHeight = async (value: number) => {
     assertBathymetryPresent();
     dispatch(setBackendWorking(true));
     onClearQuiver();
 
     const ipcRenderer = window.ipcRenderer;
+    const updated = sections.map((section, index) =>
+      index === activeSection ? { ...section, roiHeight: value, roiHeightManual: true } : section
+    );
 
     try {
       const { maskPath, bbox, error } = await ipcRenderer.invoke('create-mask-and-bbox', {
-        height_roi: value,
+        height_roi: maxRoiHeight(updated),
+        roi_heights: roiHeightsByName(updated),
         data: isDataLoaded,
         user_masks: processing.masks,
         is_roi_calulation: true,
@@ -380,6 +385,7 @@ export const useDataSlice = () => {
         throw new Error(error.message);
       }
 
+      dispatch(setRoiHeight({ index: activeSection, value, manual: true }));
       dispatch(setProcessingMask({ mask: filePrefix + maskPath, bbox }));
       dispatch(setBackendWorking(false));
     } catch (error) {
@@ -511,7 +517,7 @@ export const useDataSlice = () => {
     onGetResultData,
     onKillBackend,
     onLoadResultData,
-    onReCalculateMask,
+    onSetRoiHeight,
     onSetActiveImage,
     onSetAnalizing,
     onSetDefaultDataState,

@@ -49,7 +49,7 @@ from river.core.orchestrator import run_full_analysis
 @click.option("--stiv/--no-stiv", default=True, show_default=True, help="Run STIV analysis.")
 @click.option("--iwave/--no-iwave", default=True, show_default=True, help="Run iWave analysis.")
 @click.option("-in", "--interpolate", is_flag=True, help="Whether to interpolate velocity and discharge results.")
-@click.option("--height-roi-stiv", type=float, default=6.0, show_default=True, help="STIV sampling window height (meters).")
+@click.option("--height-roi-stiv", type=float, default=6.0, show_default=True, help="STIV sampling window height (meters) for sections without their own roi_height.")
 @iwave_option_flags
 @render_response
 def analyze_all(

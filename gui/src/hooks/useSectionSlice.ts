@@ -19,6 +19,7 @@ import {
   setSectionPoints,
   setBathimetry,
   setHasChanged,
+  setRoiHeight,
   deleteSection,
   updateSectionsCounter,
   setTransformationMatrix,
@@ -37,12 +38,13 @@ import {
   getNewCanvasPositions,
   setChangesByForm,
 } from '../helpers';
-import { setProcessingMask, setQuiver, updateProcessingForm } from '../store/data/dataSlice';
+import { setProcessingMask, setQuiver } from '../store/data/dataSlice';
 import { DEFAULT_ALPHA, DEFAULT_NUM_STATIONS, DEFAULT_POINTS, UNIT_CONVERSIONS } from '../constants/constants';
 import { CanvasPoint, FormPoint, onGetBathimetryTypes, Point } from '../types';
 import { Bathimetry, Section, SectionData, Technique } from '../store/section/types';
 import { ResourceNotFoundError } from '../errors/errors';
 import { canSwapBanks, swapEnds } from '../helpers/swapSectionBanks';
+import { maxRoiHeight, needsRoiHeight, roiHeightsByName } from '../helpers/roiHeight';
 import { getMeanWaterLevel } from '../helpers/getMeanWaterLevel';
 import { useTranslation } from 'react-i18next';
 import {
@@ -136,7 +138,7 @@ export const useSectionSlice = () => {
     // if they described the new geometry — most visibly the station search
     // lines, which take their positions from data.east/data.north and would
     // otherwise stay pinned where the markers used to be.
-    // The mask and ROI height are rebuilt from ALL sections in onSetSections,
+    // The mask is rebuilt from ALL sections in onSetSections,
     // which is why this invalidates every section's results, not just this one.
     dispatch(clearResults());
 
@@ -438,7 +440,7 @@ export const useSectionSlice = () => {
 
     /**
      * The sections are stored in the section slice.
-     * The height_roi is calculated and stored in the data slice.
+     * Each section gets its own ROI height; only new or edited ones are recommended again.
      * The mask and the bounding box are created and stored in the data slice.
      * The images are stored in the data slice.
      * The calculation is here because, we have the sections data.
@@ -447,17 +449,27 @@ export const useSectionSlice = () => {
     try {
       await ipcRenderer.invoke('set-sections', { data, userMasks: masks });
       dispatch(setMessage(t('Loader.maskAndRoi')));
-      const { height_roi } = await ipcRenderer.invoke(
-        'recommend-roi-height',
-        type === 'ipcam' ? { transformationMatrix } : undefined
-      );
+      if (updatedSection.some(needsRoiHeight)) {
+        const { roi_heights } = await ipcRenderer.invoke(
+          'recommend-roi-height',
+          type === 'ipcam' ? { transformationMatrix } : undefined
+        );
+        updatedSection = updatedSection.map((section) =>
+          needsRoiHeight(section)
+            ? { ...section, roiHeight: roi_heights[section.name], roiHeightManual: false }
+            : section
+        );
+      }
       const { maskPath, bbox } = await ipcRenderer.invoke('create-mask-and-bbox', {
-        height_roi: height_roi,
+        height_roi: maxRoiHeight(updatedSection),
+        roi_heights: roiHeightsByName(updatedSection),
         data: false,
         user_masks: masks,
         is_roi_calulation: false,
       });
-      dispatch(updateProcessingForm({ ...processing.form, heightRoi: height_roi }));
+      updatedSection.forEach(({ roiHeight, roiHeightManual }, index) => {
+        if (roiHeight) dispatch(setRoiHeight({ index, value: roiHeight, manual: !!roiHeightManual }));
+      });
       dispatch(setProcessingMask({ mask: filePrefix + maskPath, bbox }));
       dispatch(setQuiver({ quiver: null }));
       dispatch(setLoading(false));
