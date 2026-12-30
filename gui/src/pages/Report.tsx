@@ -48,13 +48,13 @@ const escapeHtml = (s: string) =>
 export const Report = () => {
   const { t } = useTranslation();
   const { onSetAnalizing } = useDataSlice();
-  const { sections, summary: backendSummary } = useSectionSlice();
+  const { sections } = useSectionSlice();
   const { onSaveProjectDetails, video, projectDetails, type } = useProjectSlice();
   const { cameraSolution } = useIpcamSlice();
   const version = import.meta.env.VITE_APP_VERSION ?? '';
 
   const model = buildReportModel({ sections, step: video.parameters.step, fps: video.data.fps });
-  const summary = summaryRows(backendSummary, model);
+  const summary = summaryRows(model);
   const applied = appliedCorrections({ ...video.parameters });
   const showCalibration = hasCalibration(type, cameraSolution !== null);
   const title = `${projectDetails.riverName} @ ${projectDetails.site}`;
@@ -64,7 +64,9 @@ export const Report = () => {
   const frame = frameBox(videoWidth, videoHeight, REPORT_FLOW.FRAME_WIDTH, REPORT_FLOW.FRAME_MAX_HEIGHT);
   const factor = frameFactor(videoWidth, videoHeight, video.parameters.factor, frame);
 
-  type Block = { id: string; render: (measure: boolean) => React.ReactNode };
+  // With 2+ sections each one gets its own page(s), like a report of its own.
+  const ownPages = model.sections.length > 1;
+  type Block = { id: string; breakBefore?: boolean; render: (measure: boolean) => React.ReactNode };
   const blocks: Block[] = [
     {
       id: 'header',
@@ -77,6 +79,7 @@ export const Report = () => {
     const [first, ...rest] = stationChunks(result.numStations);
     blocks.push({
       id: `section-${result.index}`,
+      breakBefore: ownPages,
       render: (measure) => (
         <SectionBlock result={result} rowEnd={first[1]} frame={frame} factor={factor} measure={measure} />
       ),
@@ -89,7 +92,11 @@ export const Report = () => {
     );
   });
   blocks.push(
-    { id: 'method', render: (measure) => <MethodBlock showCalibration={showCalibration} measure={measure} /> },
+    {
+      id: 'method',
+      breakBefore: ownPages,
+      render: (measure) => <MethodBlock showCalibration={showCalibration} measure={measure} />,
+    },
     { id: 'snapshots', render: () => <SnapshotStrip /> },
     { id: 'processing', render: () => <ProcessingBlock model={model} /> }
   );
@@ -118,7 +125,11 @@ export const Report = () => {
     });
   });
   const pages = paginate(
-    blocks.map((b) => ({ id: b.id, height: heights[b.id] ?? REPORT_FLOW.FALLBACK_BLOCK_HEIGHT })),
+    blocks.map(({ id, breakBefore }) => ({
+      id,
+      breakBefore,
+      height: heights[id] ?? REPORT_FLOW.FALLBACK_BLOCK_HEIGHT,
+    })),
     REPORT_FLOW.BODY_HEIGHT,
     REPORT_FLOW.GAP
   );

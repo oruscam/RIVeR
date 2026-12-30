@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New "Ignore Static Background" toggle in LSPIV advanced settings (on by default). Turning it off avoids flat, overestimated velocities when the water barely moves between frames (#255)
 - Results warns when the water moves less than 2 px between frames with "Ignore Static Background" on (#255)
 - Each cross section has its own ROI height, recommended from its own geometry and editable in Processing, where the section can now be chosen. Adding, editing or deleting a section no longer changes the others, and a value set by hand is kept. Projects saved with a single ROI height open with that value in every section (#276)
+- With two or more cross sections, the report shows each section's own discharge instead of the average, gives each section its own pages, and the summary table lists every section next to the mean, standard deviation and COV (#276)
 
 ### Fixed
 

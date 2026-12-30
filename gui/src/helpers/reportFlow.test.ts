@@ -17,6 +17,11 @@ describe('paginate', () => {
     expect(paginate([b('a', 100), b('huge', 1500), b('c', 100)], 1000, 10)).toEqual([['a'], ['huge'], ['c']]);
   });
 
+  test('breakBefore starts a new page even when the block fits, without leaving an empty first page', () => {
+    const brk = (id: string) => ({ ...b(id, 100), breakBefore: true });
+    expect(paginate([brk('a'), b('a2', 100), brk('b')], 1000, 10)).toEqual([['a', 'a2'], ['b']]);
+  });
+
   test('no blocks: one empty page, so the report still has a page to show', () => {
     expect(paginate([], 1000, 10)).toEqual([[]]);
   });

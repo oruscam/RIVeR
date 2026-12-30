@@ -955,7 +955,7 @@ The HTML report includes:
 
 1. **Header**
    - River name, site ID, timestamp of measurement
-   - Total computed discharge (Q)
+   - Total computed discharge (Q), one per cross section
 
 2. **Video Information**
    - File name
@@ -971,6 +971,7 @@ The HTML report includes:
    - Preview thumbnails of selected frames
 
 4. **Cross Section(s)**
+   - With two or more sections, each one starts on its own page
    - Name of each section
    - Corresponding discharge values with uncertainty
    - Plot of discharge per segment (color-coded by contribution %)
@@ -988,7 +989,7 @@ The HTML report includes:
   - Maximum and mean depth  
   - Percentage of the section with valid velocity measurements  
 
-> 💡 **Note:** The table also summarizes **mean, standard deviation, and coefficient of variation (COV)** across sections if multiple are defined.
+> 💡 **Note:** The table appears when two or more sections are defined. It has one column per section, followed by the **mean, standard deviation, and coefficient of variation (COV)** across them.
 
 
 ##  Right Panel – Editable Metadata

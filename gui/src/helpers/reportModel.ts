@@ -1,5 +1,5 @@
 // src/helpers/reportModel.ts
-import type { Section, Summary, SummaryStatistics } from '../store/section/types';
+import type { Section } from '../store/section/types';
 import { getEffectiveTechniqueData, type Technique } from './techniqueDischarge';
 
 export const TECHNIQUE_ORDER: Technique[] = ['lspiv', 'stiv', 'iwave'];
@@ -29,6 +29,8 @@ export interface SectionResult {
   /** m, the section's water level; undefined without a bathymetry. */
   level: number | undefined;
   comparison: TechniqueQ[];
+  /** Backend values of the section, in SI units. */
+  properties: Partial<Record<'width' | 'area' | 'meanV' | 'meanVs' | 'maxDepth' | 'meanDepth', number>>;
 }
 
 export interface AppliedCorrections {
@@ -76,11 +78,6 @@ export function parseIwaveRecord(raw: unknown): IwaveRecord | null {
 export interface ReportModel {
   sections: SectionResult[];
   skipped: string[];
-  /** Mean of the sections' active totals, m³/s. */
-  totalQ: number;
-  /** Population std across sections (np.std); null with fewer than 2 sections. */
-  qStdBetween: number | null;
-  cov: number | null;
   techniquesUsed: Technique[];
   /** Every technique computed on a reported section, whether or not its discharge was the one reported. */
   techniquesComputed: Technique[];
@@ -154,13 +151,17 @@ export function buildReportModel({ sections, step, fps }: ReportModelInput): Rep
       numStations: data.num_stations,
       level: section.bathimetry?.level,
       comparison,
+      properties: {
+        width: data.rw_length,
+        area: data.total_A,
+        meanV: data.mean_V,
+        meanVs: data.mean_Vs,
+        maxDepth: data.max_depth,
+        meanDepth: data.average_depth,
+      },
     });
   });
 
-  const qs = results.map((r) => r.totalQ);
-  const totalQ = qs.length ? qs.reduce((a, q) => a + q, 0) / qs.length : 0;
-  const qStdBetween = qs.length > 1 ? Math.sqrt(qs.reduce((a, q) => a + (q - totalQ) ** 2, 0) / qs.length) : null;
-  const cov = qStdBetween !== null && totalQ !== 0 ? qStdBetween / totalQ : null;
   const techniquesUsed = TECHNIQUE_ORDER.filter((t) => results.some((r) => r.technique === t));
   const techniquesComputed = TECHNIQUE_ORDER.filter((t) =>
     results.some((r) => r.comparison.some((c) => c.technique === t))
@@ -169,9 +170,6 @@ export function buildReportModel({ sections, step, fps }: ReportModelInput): Rep
   return {
     sections: results,
     skipped,
-    totalQ,
-    qStdBetween,
-    cov,
     techniquesUsed,
     techniquesComputed,
     iwaveParams,
@@ -221,54 +219,48 @@ export interface SummaryRow {
   unit: SummaryUnit;
   /** The backend computes this from LSPIV whatever technique is active. */
   lspivOnly: boolean;
+  /** One per reported section, in order. */
+  values: (number | null)[];
   mean: number | null;
   std: number | null;
   cov: number | null;
 }
 
 /** Same as the backend's summary: np.mean, np.std (ddof=0), std / mean. */
-const populationStats = (values: number[]) => {
+const populationStats = (all: (number | null)[]) => {
+  const values = all.filter((v): v is number => v !== null);
   if (values.length === 0) return { mean: null, std: null, cov: null };
   const mean = values.reduce((a, v) => a + v, 0) / values.length;
   const std = Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / values.length);
   return { mean, std, cov: mean !== 0 ? std / mean : null };
 };
 
-const BACKEND_ROWS: { key: SummaryKey; field: keyof SummaryStatistics; unit: SummaryUnit; lspivOnly: boolean }[] =
-  [
-    { key: 'W', field: 'total_W', unit: 'longitude', lspivOnly: false },
-    { key: 'A', field: 'total_A', unit: 'area', lspivOnly: false },
-    { key: 'meanV', field: 'mean_V', unit: 'velocity', lspivOnly: true },
-    { key: 'alpha', field: 'alpha', unit: 'none', lspivOnly: false },
-    { key: 'meanVs', field: 'mean_Vs', unit: 'velocity', lspivOnly: true },
-    { key: 'maxD', field: 'max_depth', unit: 'longitude', lspivOnly: false },
-    { key: 'meanD', field: 'average_depth', unit: 'longitude', lspivOnly: false },
-  ];
+const SUMMARY_ROWS: {
+  key: SummaryKey;
+  unit: SummaryUnit;
+  lspivOnly?: boolean;
+  value: (s: SectionResult) => number | null | undefined;
+}[] = [
+  { key: 'W', unit: 'longitude', value: (s) => s.properties.width },
+  { key: 'A', unit: 'area', value: (s) => s.properties.area },
+  { key: 'Q', unit: 'flow', value: (s) => s.totalQ },
+  { key: 'meanV', unit: 'velocity', lspivOnly: true, value: (s) => s.properties.meanV },
+  { key: 'alpha', unit: 'none', value: (s) => s.alpha },
+  { key: 'meanVs', unit: 'velocity', lspivOnly: true, value: (s) => s.properties.meanVs },
+  { key: 'maxD', unit: 'longitude', value: (s) => s.properties.maxDepth },
+  { key: 'meanD', unit: 'longitude', value: (s) => s.properties.meanDepth },
+  { key: 'measured', unit: 'percent', value: (s) => s.measuredPct },
+];
 
-export function summaryRows(summary: Summary | undefined, model: ReportModel): SummaryRow[] | null {
-  if (!summary || model.sections.length < 2) return null;
-  const backend = (key: SummaryKey): SummaryRow => {
-    const row = BACKEND_ROWS.find((r) => r.key === key)!;
-    return {
-      key,
-      unit: row.unit,
-      lspivOnly: row.lspivOnly,
-      mean: summary.mean?.[row.field] ?? null,
-      std: summary.std?.[row.field] ?? null,
-      cov: summary.cov?.[row.field] ?? null,
-    };
-  };
-  const q = populationStats(model.sections.map((s) => s.totalQ));
-  const measured = populationStats(model.sections.map((s) => s.measuredPct));
-  return [
-    backend('W'),
-    backend('A'),
-    { key: 'Q', unit: 'flow', lspivOnly: false, ...q },
-    backend('meanV'),
-    backend('alpha'),
-    backend('meanVs'),
-    backend('maxD'),
-    backend('meanD'),
-    { key: 'measured', unit: 'percent', lspivOnly: false, ...measured },
-  ];
+/** Every section's values with their statistics; null with fewer than 2 sections. */
+export function summaryRows(model: ReportModel): SummaryRow[] | null {
+  if (model.sections.length < 2) return null;
+  return SUMMARY_ROWS.map(({ key, unit, lspivOnly = false, value }) => {
+    const values = model.sections.map((s) => {
+      // transformData delivers some totals as text ("12.34").
+      const v = parseFloat(String(value(s)));
+      return Number.isFinite(v) ? v : null;
+    });
+    return { key, unit, lspivOnly, values, ...populationStats(values) };
+  });
 }

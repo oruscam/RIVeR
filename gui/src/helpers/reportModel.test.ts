@@ -46,7 +46,6 @@ describe('buildReportModel', () => {
     expect(m.sections[0].totalQ).toBeCloseTo(4);
     expect(m.sections[0].qStd).toBeCloseTo(0.12);
     expect(m.sections[0].alpha).toBe(1);
-    expect(m.totalQ).toBeCloseTo(4);
   });
 
   test('STIV active: reports the STIV total, not data.total_Q, and no σ', () => {
@@ -87,26 +86,19 @@ describe('buildReportModel', () => {
     expect(buildReportModel(input([s])).sections[0].seeded).toBe(false);
   });
 
-  test('sections without data are skipped and named; totals ignore them', () => {
+  test('sections without data are skipped and named', () => {
     const m = buildReportModel(input([section(), section({ name: 'CS2', data: undefined })]));
     expect(m.sections).toHaveLength(1);
     expect(m.skipped).toEqual(['CS2']);
-    expect(m.totalQ).toBeCloseTo(4);
-    expect(m.qStdBetween).toBeNull();
-    expect(m.cov).toBeNull();
   });
 
-  test('several sections: mean, population std and COV like the backend (np.std, ddof=0)', () => {
+  test('several sections: each keeps its own discharge', () => {
     const m = buildReportModel(input([section(), section({ name: 'CS2', alpha: 2 })]));
-    // Q = 4 and 8 → mean 6, std 2, cov 1/3
-    expect(m.totalQ).toBeCloseTo(6);
-    expect(m.qStdBetween).toBeCloseTo(2);
-    expect(m.cov).toBeCloseTo(1 / 3);
+    expect(m.sections.map((s) => s.totalQ)).toEqual([4, 8]);
   });
 
-  test('no sections with data: totals are 0 / null, no throw', () => {
+  test('no sections with data: empty, no throw', () => {
     const m = buildReportModel(input([section({ data: undefined })]));
-    expect(m.totalQ).toBe(0);
     expect(m.sections).toEqual([]);
   });
 
@@ -185,31 +177,26 @@ describe('lensLabel', () => {
 });
 
 describe('summaryRows', () => {
-  const stats = (v: number) => ({
-    total_W: v,
-    total_A: v,
-    total_Q: v,
+  const props = (v: number) => ({
+    rw_length: v,
+    total_W: 999, // not the reported width: the backend's summary uses rw_length
+    total_A: v.toFixed(2) as unknown as number, // text, as transformData delivers it
     mean_V: v,
-    alpha: v,
     mean_Vs: v,
     max_depth: v,
     average_depth: v,
-    measured_Q: v,
   });
-  const backend = { mean: stats(10), std: stats(1), cov: stats(0.1) };
+  const two = () =>
+    buildReportModel(
+      input([section({ data: data(props(9)) }), section({ name: 'CS2', alpha: 2, data: data(props(11)) })])
+    );
 
   test('null with a single section', () => {
-    expect(summaryRows(backend, buildReportModel(input([section()])))).toBeNull();
-  });
-
-  test('null when the backend summary is missing', () => {
-    const m = buildReportModel(input([section(), section({ name: 'CS2' })]));
-    expect(summaryRows(undefined, m)).toBeNull();
+    expect(summaryRows(buildReportModel(input([section()])))).toBeNull();
   });
 
   test('rows in the old report order, LSPIV-only rows flagged', () => {
-    const m = buildReportModel(input([section(), section({ name: 'CS2', alpha: 2 })]));
-    const rows = summaryRows(backend, m)!;
+    const rows = summaryRows(two())!;
     expect(rows.map((r) => r.key)).toEqual([
       'W',
       'A',
@@ -225,22 +212,25 @@ describe('summaryRows', () => {
   });
 
   test('Q comes from the active techniques, not the backend total_Q', () => {
-    const m = buildReportModel(input([section(), section({ name: 'CS2', alpha: 2 })]));
-    const q = summaryRows(backend, m)!.find((r) => r.key === 'Q')!;
+    const q = summaryRows(two())!.find((r) => r.key === 'Q')!;
+    expect(q.values).toEqual([4, 8]);
     expect(q.mean).toBeCloseTo(6);
     expect(q.std).toBeCloseTo(2);
     expect(q.cov).toBeCloseTo(1 / 3);
   });
 
-  test('other rows pass the backend values through', () => {
-    const m = buildReportModel(input([section(), section({ name: 'CS2' })]));
-    const w = summaryRows(backend, m)!.find((r) => r.key === 'W')!;
-    expect(w).toMatchObject({ mean: 10, std: 1, cov: 0.1, unit: 'longitude' });
+  test('every other row lists each section and its statistics', () => {
+    const rows = summaryRows(two())!;
+    ['W', 'A', 'meanV', 'meanVs', 'maxD', 'meanD'].forEach((key) =>
+      expect(rows.find((r) => r.key === key)).toMatchObject({ values: [9, 11], mean: 10, std: 1, cov: 0.1 })
+    );
+    expect(rows.find((r) => r.key === 'alpha')!.values).toEqual([1, 2]);
+    expect(rows.find((r) => r.key === 'measured')!.values).toEqual([100, 100]);
   });
 
-  test('% measured is the mean of the sections’ active-technique percentages', () => {
-    const m = buildReportModel(input([section(), section({ name: 'CS2' })]));
-    expect(summaryRows(backend, m)!.find((r) => r.key === 'measured')!.mean).toBeCloseTo(100);
+  test('a missing value is null and stays out of the statistics', () => {
+    const m = buildReportModel(input([section({ data: data(props(9)) }), section({ name: 'CS2' })]));
+    expect(summaryRows(m)![0]).toMatchObject({ values: [9, null], mean: 9, std: 0 });
   });
 });
 

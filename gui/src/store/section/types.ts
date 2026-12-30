@@ -57,6 +57,8 @@ interface SectionData {
   interpolated_Q: number;
   total_A: number;
   total_W: number;
+  /** Full section width (m), bank to bank. */
+  rw_length?: number;
   max_depth: number;
   average_depth: number;
   mean_V: number;

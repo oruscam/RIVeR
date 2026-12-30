@@ -3,6 +3,8 @@ import { REPORT_FLOW } from '../constants/constants';
 export interface FlowBlock {
   id: string;
   height: number;
+  /** Always starts a new page. */
+  breakBefore?: boolean;
 }
 
 /** Pages of block ids, in order. A block never splits; a block taller than the page gets a page of its own. */
@@ -12,7 +14,7 @@ export function paginate(blocks: FlowBlock[], pageHeight: number, gap: number): 
   blocks.forEach((block) => {
     const page = pages[pages.length - 1];
     const needed = page.length === 0 ? block.height : used + gap + block.height;
-    if (page.length > 0 && needed > pageHeight) {
+    if (page.length > 0 && (block.breakBefore || needed > pageHeight)) {
       pages.push([block.id]);
       used = block.height;
       return;

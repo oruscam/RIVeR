@@ -633,9 +633,26 @@
   margin: 0;
   font-weight: 600;
 }
+/* Several sections: one discharge each, facts on the line below. */
+.rh-verdict--several {
+  grid-template-columns: 1fr;
+  row-gap: 8px;
+}
+.rh-qs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+}
+.rh-q-name {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 3px;
+  font-weight: 600;
+}
 .rh-tables {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Stacked: the summary has a column per section and needs the full width. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
