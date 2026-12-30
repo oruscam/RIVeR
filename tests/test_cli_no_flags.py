@@ -11,7 +11,6 @@ from tests.test_cli_iwave_options import _invoke_analyze_all
 
 # Short aliases keep meaning "off"
 PIV_FLAGS = {
-	"--no-mask-auto": "mask_auto", "-ma": "mask_auto",
 	"--no-multipass": "multipass", "-mp": "multipass",
 	"--no-standard-filter": "standard_filter", "-sf": "standard_filter",
 	"--no-median-test-filter": "median_test_filter", "-mf": "median_test_filter",
@@ -54,6 +53,16 @@ def test_piv_no_flag_turns_option_off(tmp_path, invoke, flag, param):
 	result, args = invoke(tmp_path, flag)
 	assert result.exit_code == 0, result.output
 	assert args[param] is False
+
+
+@pytest.mark.parametrize("invoke", [_invoke_piv_test, _invoke_piv_analyze])
+@pytest.mark.parametrize("flags, expected", [
+	([], False), (["--mask-auto"], True), (["--mask-auto", "--no-mask-auto"], False), (["--mask-auto", "-ma"], False),
+])
+def test_piv_mask_auto_is_off_unless_asked(tmp_path, invoke, flags, expected):
+	result, args = invoke(tmp_path, *flags)
+	assert result.exit_code == 0, result.output
+	assert args["mask_auto"] is expected
 
 
 @pytest.mark.parametrize("flag, param", ANALYZE_ALL_FLAGS.items())

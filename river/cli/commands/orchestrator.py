@@ -34,7 +34,7 @@ from river.core.orchestrator import run_full_analysis
 @click.option("-i1", "--interrogation-area-1", type=int, default=128, show_default=True, help="The size of the interrogation area.")
 @click.option("-i2", "--interrogation-area-2", type=int, default=None, help="The size of the second interrogation area.")
 # Paired form: a lone --no-* flag with default=True is ignored by Click >= 8.2
-@click.option("--mask-auto/--no-mask-auto", default=True, show_default=True, help="Whether to suppress the zero-displacement correlation peak.")
+@click.option("--mask-auto/--no-mask-auto", default=False, show_default=True, help="Whether to suppress the zero-displacement correlation peak.")
 @click.option("--standard-filter/--no-standard-filter", " /-sf", default=True, help="Whether to apply standard deviation filtering.")
 @click.option("-st", "--standard-threshold", type=int, default=4, show_default=True, help="The threshold for standard deviation filtering.")
 @click.option("--median-test-filter/--no-median-test-filter", " /-mf", default=True, help="Whether to apply median test filtering.")
@@ -100,7 +100,7 @@ def analyze_all(
 		filter_sub_background=filter_sub_background,
 		save_background=False,
 	)
-	# Only when off, so existing PIV caches stay valid
+	# Only when off: caches made before the flag existed were computed with it on
 	if not mask_auto:
 		piv_options["mask_auto"] = False
 

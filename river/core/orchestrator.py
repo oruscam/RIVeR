@@ -115,7 +115,8 @@ def run_full_analysis(
 	else:
 		_log("PIV: computing displacement field")
 		# workdir kept out of piv_options so the params hash does not change.
-		piv_results = run_analyze_all(frames_dir, mask, bbox, workdir=workdir, **piv_options)
+		# mask_auto is only passed when off, so missing means on.
+		piv_results = run_analyze_all(frames_dir, mask, bbox, workdir=workdir, **{"mask_auto": True, **piv_options})
 		piv_results[PIV_HASH_KEY] = params_hash
 		results_path.write_text(json.dumps(piv_results))
 
