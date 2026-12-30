@@ -79,6 +79,16 @@ def test_piv_runs_then_skips(fake_project):
 	assert calls["lspiv"] == 2  # profiles always rerun
 
 
+@pytest.mark.parametrize("piv_options, expected", [({}, True), ({"mask_auto": False}, False)])
+def test_mask_auto_reaches_the_piv(fake_project, monkeypatch, piv_options, expected):
+	"""analyze-all leaves mask_auto out when it is on, so a missing value must run as on."""
+	tmp_path, _ = fake_project
+	seen = {}
+	monkeypatch.setattr(orch, "run_analyze_all", lambda *a, **k: seen.update(k) or {"u": [], "v": []})
+	_run(tmp_path, piv_options=piv_options)
+	assert seen["mask_auto"] is expected
+
+
 def test_engines_off_strip_columns(fake_project):
 	tmp_path, calls = fake_project
 	_run(tmp_path, stiv=False, iwave=False)
